@@ -14,7 +14,6 @@ import { loadModel } from "./model.js";
 const $ = (id) => document.getElementById(id);
 const SAMPLE = { csv: "samples/ecg_sintetico.csv", ann: "samples/ecg_sintetico_annotations.txt",
   name: "ecg_sintetico.csv (sintético)" };
-const NARROW = "(max-width: 1100px)";
 
 const state = {
   model: null,
@@ -234,7 +233,7 @@ async function analyze() {
     setStatus(`Registro analizado: ${fmt(result.beats.length, 0)} latidos.`);
     renderResults();
     selectBeat(firstAtypical ? firstAtypical.row : 0, true);
-    if (window.matchMedia(NARROW).matches) setSidebar(false);
+    setSidebar(false);  // con resultados, la lectura del archivo pasa a un panel plegable arriba
     $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     console.error(e);

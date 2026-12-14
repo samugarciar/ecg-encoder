@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Herramienta · Latidos atípicos en ECG</title>
+  <meta name="description" content="Herramienta académica que señala latidos atípicos en un ECG con un autoencoder entrenado con latidos normales de MIT-BIH.">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316213A'/%3E%3Cpath d='M3 18h7l2.5-7 4 13 3-9h9.5' fill='none' stroke='%2322D3EE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="page-tool">
+  <a class="skip" href="#signal-file">Saltar a cargar el registro</a>
+
+  <!-- Encabezado fijo -->
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Latidos atípicos en ECG, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M3 18h7l2.5-7 4 13 3-9h9.5"/></svg>
+      <span>Latidos atípicos en ECG</span>
+    </a>
+    <nav class="journey" aria-label="Recorrido del proyecto">
+      <ol>
+        <li><a href="datos.html"><span class="journey-n">1</span><span class="journey-label">Datos</span></a></li>
+        <li><a href="autoencoder.html"><span class="journey-n">2</span><span class="journey-label">Autoencoder</span></a></li>
+        <li><a href="arquitectura.html"><span class="journey-n">3</span><span class="journey-label">Arquitecturas</span></a></li>
+        <li><a href="evaluacion.html"><span class="journey-n">4</span><span class="journey-label">Evaluación</span></a></li>
+        <li><a href="herramienta.html" aria-current="page"><span class="journey-n">5</span><span class="journey-label">Herramienta</span></a></li>
+      </ol>
+    </nav>
+    <div class="demo" id="demo-banner" hidden>
+      <button type="button" class="demo-pill" id="demo-pill" aria-expanded="false" aria-controls="demo-popover">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.01"/></svg>
+        Modelo de demostración<span class="pill-long"> · datos sintéticos</span>
+      </button>
+      <div class="demo-popover" id="demo-popover" role="tooltip">
+        <strong>Modelo de demostración.</strong> Se entrenó con latidos sintéticos, no con pacientes.
+        Sirve para probar la página; sus resultados no tienen valor clínico.
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Barra lateral -->
+    <aside class="sidebar" id="sidebar" aria-label="Registro, lectura del archivo y modelo">
+      <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar-body">
+        <span>Registro, lectura y modelo</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+
+      <div class="sidebar-body" id="sidebar-body">
+        <section class="side-section" aria-labelledby="sec-record">
+          <h2 class="side-title" id="sec-record">Registro</h2>
+
+          <div class="file-chip" id="signal-chip" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            <span class="chip-text"><span class="chip-name" id="signal-name"></span><span class="chip-detail" id="signal-detail"></span></span>
+            <button type="button" class="chip-clear" id="signal-clear" aria-label="Quitar la señal">✕</button>
+          </div>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="signal-file" accept=".csv,.txt,.tsv,text/csv,text/plain">
+            <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>
+            <span class="dz-title" id="signal-dz-title">Cargue la señal</span>
+            <span class="dz-hint">Arrastre el archivo o haga clic. CSV o texto, una columna por derivación.</span>
+          </label>
+
+          <div class="file-chip" id="ann-chip" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
+            <span class="chip-text"><span class="chip-name" id="ann-chip-name"></span><span class="chip-detail" id="ann-chip-detail"></span></span>
+            <button type="button" class="chip-clear" id="ann-clear" aria-label="Quitar las anotaciones">✕</button>
+          </div>
+          <label class="dropzone dropzone-compact" id="ann-dropzone">
+            <input type="file" id="ann-file" accept=".txt,.csv,text/plain">
+            <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>
+            <span class="dz-text">
+              <span class="dz-title" id="ann-dz-title">Anotaciones de los latidos, si las tiene</span>
+              <span class="dz-hint" id="ann-name">Cárguelas después de la señal. Si las carga, se usan sus picos R en vez del detector automático.</span>
+            </span>
+          </label>
+        </section>
+
+        <section class="side-section" aria-labelledby="sec-reading">
+          <h2 class="side-title" id="sec-reading">Lectura del archivo</h2>
+          <p class="side-empty" id="options-empty">Cargue una señal para revisar cómo se va a leer.</p>
+          <form class="options" id="options" hidden>
+            <label class="field">
+              <span>Derivación</span>
+              <select id="opt-column"></select>
+            </label>
+            <label class="field">
+              <span>Frecuencia (Hz)</span>
+              <input type="number" id="opt-fs" min="50" max="5000" step="1" value="360" required>
+            </label>
+            <label class="field field-wide">
+              <span>Unidades de la señal</span>
+              <select id="opt-units">
+                <option value="adc">Conversor A/D de MIT-BIH</option>
+                <option value="mv">Milivoltios (mV)</option>
+                <option value="uv">Microvoltios (µV)</option>
+              </select>
+            </label>
+            <label class="check field-wide" id="opt-ann-wrap" hidden>
+              <input type="checkbox" id="opt-use-ann" checked>
+              <span>Usar los picos R de las anotaciones</span>
+            </label>
+            <p class="file-summary field-wide" id="file-summary"></p>
+            <button type="submit" class="btn btn-primary field-wide" id="analyze-btn">Analizar el registro</button>
+          </form>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+
+          <div class="side-links">
+            <details class="formats">
+              <summary>¿Qué archivos acepta?</summary>
+              <ul>
+                <li><strong>Señal:</strong> CSV separado por comas, punto y coma o tabulaciones, con o sin
+                encabezado. Si hay una columna <code>MLII</code> se usa esa; si no, elija la derivación.
+                El modelo se entrenó con MLII (similar a DII) a 360 Hz; otras derivaciones o frecuencias
+                se procesan, pero los resultados son menos confiables.</li>
+                <li><strong>Unidades:</strong> se detectan solas. Enteros alrededor de 1024 son del
+                conversor A/D de MIT-BIH y se pasan a mV con (x − 1024) / 200. Revise el valor antes de analizar.</li>
+                <li><strong>Anotaciones:</strong> el archivo <code>annotations.txt</code> de MIT-BIH, o un CSV
+                con dos columnas: muestra del pico R y símbolo del latido.</li>
+              </ul>
+            </details>
+            <button type="button" class="link-btn" id="sample-btn">Usar el ECG de ejemplo</button>
+          </div>
+          <p class="privacy">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            El archivo se procesa en este navegador y no se envía a ningún servidor.
+          </p>
+        </section>
+
+        <section class="side-section" aria-labelledby="sec-model">
+          <h2 class="side-title" id="sec-model">Modelo</h2>
+          <p class="model-badge" id="model-badge" aria-live="polite">Cargando el modelo…</p>
+          <div id="model-metrics"><p class="muted">Cargando…</p></div>
+          <p class="notice" role="note">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 6v6m0 3v.01"/></svg>
+            <span>Herramienta académica, no es un dispositivo médico. No diagnostica arritmias ni
+            reemplaza la lectura del ECG por un especialista.</span>
+          </p>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <main class="main" id="main">
+      <section class="card welcome" id="welcome" aria-labelledby="welcome-title">
+        <h1 id="welcome-title">Revise un ECG latido por latido</h1>
+        <p class="lede">El modelo señala los latidos cuya forma no se parece a la de un latido
+        normal. Usted decide qué significan.</p>
+        <ol class="welcome-steps">
+          <li><strong>Cargue la señal</strong> en el panel de la izquierda, y sus anotaciones si las tiene.</li>
+          <li><strong>Revise cómo se va a leer:</strong> derivación, frecuencia y unidades se detectan solas.</li>
+          <li><strong>Analice el registro</strong> y recorra los latidos marcados como atípicos.</li>
+        </ol>
+      </section>
+
+      <section id="results" class="results" aria-labelledby="results-title" hidden>
+        <!-- 1. Resultados -->
+        <section class="card">
+          <header class="card-head">
+            <div class="head-text">
+              <h2 id="results-title">Resultados <span class="head-file" id="result-file"></span></h2>
+              <p class="head-meta" id="result-meta"></p>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-secondary" id="download-btn">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                Descargar CSV
+              </button>
+              <button type="button" class="btn btn-secondary" id="print-btn">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></svg>
+                Imprimir
+              </button>
+            </div>
+          </header>
+          <div class="kpis">
+            <div class="kpi kpi-main" id="summary"></div>
+            <dl class="kpi-list" id="tiles"></dl>
+          </div>
+          <ul class="warnings" id="warnings"></ul>
+          <p class="print-note">Herramienta académica, no es un dispositivo médico. Señala latidos cuya forma
+          el modelo reconstruye mal; no diagnostica arritmias ni reemplaza la lectura del ECG por un especialista.</p>
+        </section>
+
+        <div class="workbench">
+        <div class="workbench-main">
+        <!-- 2. Visor del trazado -->
+        <section class="card" aria-labelledby="strip-title">
+          <header class="card-head">
+            <div class="head-text">
+              <h3 id="strip-title">Trazado <span id="strip-lead">MLII</span> filtrado entre 0,5 y 40 Hz</h3>
+              <p class="hint">Cuadros grandes de 0,2 s por 0,5 mV y pequeños de 0,04 s por 0,1 mV (los pequeños se ocultan en ventanas de más de 10 s). Haga clic en un marcador para ver ese latido.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Navegación del trazado">
+              <button type="button" id="strip-prev" aria-label="Retroceder en el trazado">‹</button>
+              <select id="strip-span" aria-label="Duración visible">
+                <option value="5">5 s</option>
+                <option value="10" selected>10 s</option>
+                <option value="20">20 s</option>
+                <option value="60">60 s</option>
+              </select>
+              <button type="button" id="strip-next" aria-label="Avanzar en el trazado">›</button>
+            </div>
+          </header>
+          <div class="chart-wrap">
+            <canvas id="strip-chart" class="chart chart-strip" role="img" aria-label="Trazado del ECG filtrado con los latidos atípicos resaltados en rojo"></canvas>
+            <div class="tooltip" id="strip-tip" hidden></div>
+          </div>
+          <div class="minimap-wrap">
+            <canvas id="minimap" class="minimap" role="slider" tabindex="0" aria-label="Registro completo: arrastre el recuadro para mover la vista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+          </div>
+        </section>
+
+        <!-- 3. Error por latido -->
+        <section class="card" aria-labelledby="error-title">
+          <header class="card-head">
+            <div class="head-text">
+              <h3 id="error-title">Qué tan lejos de lo normal está cada latido</h3>
+              <p class="hint">Error de reconstrucción en veces el umbral, en escala logarítmica. Por encima de la línea, el latido se marca como atípico.</p>
+            </div>
+            <ul class="legend" aria-label="Leyenda">
+              <li><span class="key key-dot"></span>Dentro del umbral</li>
+              <li><span class="key key-tri"></span>Atípico</li>
+              <li><span class="key key-dash"></span>Umbral</li>
+              <li><span class="key key-view"></span>Vista actual</li>
+            </ul>
+          </header>
+          <div class="chart-wrap">
+            <canvas id="error-chart" class="chart chart-error" role="img" aria-label="Error relativo de cada latido en el tiempo; los atípicos son triángulos rojos por encima del umbral"></canvas>
+            <div class="tooltip" id="error-tip" hidden></div>
+          </div>
+        </section>
+
+        <!-- 4. Comparación con las anotaciones del cardiólogo -->
+          <section class="card" id="agreement-card" aria-labelledby="agreement-title">
+            <header class="card-head">
+              <h3 id="agreement-title">Frente a las anotaciones del cardiólogo</h3>
+            </header>
+            <div id="agreement"></div>
+          </section>
+        </div>
+        <!-- 5. El latido seleccionado, fijo a la derecha -->
+        <div class="workbench-side">
+          <section class="card" aria-labelledby="beat-title">
+            <header class="card-head">
+              <div class="head-text">
+                <h3 id="beat-title">El latido y lo que el modelo esperaba</h3>
+                <p class="hint">Latido normalizado y su reconstrucción. Cuanto más grande el área sombreada, menos se parece a un latido normal.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Navegación entre atípicos">
+                <button type="button" id="prev-atyp" aria-label="Atípico anterior">‹ <span class="seg-word">Atípico </span>anterior</button>
+                <span class="seg-count" id="atyp-counter" aria-live="polite"></span>
+                <button type="button" id="next-atyp" aria-label="Siguiente atípico">Siguiente<span class="seg-word"> atípico</span> ›</button>
+              </div>
+            </header>
+            <ul class="legend legend-row" aria-label="Leyenda">
+              <li><span class="key key-trace"></span>Latido</li>
+              <li><span class="key key-recon"></span>Reconstrucción</li>
+              <li><span class="key key-area"></span>Diferencia</li>
+            </ul>
+            <div class="chart-wrap">
+              <canvas id="beat-chart" class="chart chart-beat" role="img" aria-label="Latido seleccionado y su reconstrucción por el modelo"></canvas>
+              <div class="tooltip tooltip-fixed" id="beat-tip" hidden></div>
+            </div>
+            <dl class="beat-info" id="beat-info"></dl>
+          </section>
+
+        </div>
+        </div>
+
+        <!-- 6. Tabla de latidos -->
+        <section class="card" aria-labelledby="table-title">
+          <header class="card-head">
+            <h3 id="table-title">Latidos</h3>
+            <div class="table-tools">
+              <label class="search">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+                <input type="search" id="beat-search" placeholder="Buscar por número o tiempo" aria-label="Buscar latido por número o tiempo">
+              </label>
+              <label class="switch">
+                <input type="checkbox" role="switch" id="only-atypical" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+                Mostrar solo los atípicos
+              </label>
+            </div>
+          </header>
+          <div class="table-wrap">
+            <table class="beats-table" id="beats-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- 7. Cómo funciona -->
+      <section class="card about" id="about" aria-labelledby="about-title">
+        <header class="card-head">
+          <h2 id="about-title">Cómo funciona y qué tener en cuenta</h2>
+          <p class="hint">La explicación completa está en el recorrido: <a href="datos.html">los datos</a>,
+          <a href="autoencoder.html">qué es un autoencoder</a>, <a href="arquitectura.html">la arquitectura</a>
+          y <a href="evaluacion.html">cómo se evaluó</a>.</p>
+        </header>
+        <div class="about-grid">
+          <div>
+            <h3>El método, paso a paso</h3>
+            <ol class="steps">
+              <li>La señal se convierte a mV y se filtra entre 0,5 y 40 Hz (Butterworth de orden 3, fase cero) para quitar la deriva de la línea base y el ruido de red.</li>
+              <li>Se ubica cada pico R: con las anotaciones, si se cargaron, o con un detector automático.</li>
+              <li>De cada latido se toma una ventana de 711 ms (250 ms antes del R y 461 ms después) y se normaliza.</li>
+              <li>Un autoencoder convolucional, entrenado <em>solo con latidos normales</em>, intenta reconstruir el latido. Lo que no se parece a un latido normal se reconstruye mal.</li>
+              <li>Si el error supera el umbral (el percentil 95 del error en latidos normales de validación), el latido se marca como <strong>atípico</strong>.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>Limitaciones</h3>
+            <ul class="limits">
+              <li>Por construcción, alrededor de <strong>1 de cada 20 latidos normales</strong> queda por encima del umbral (falsos positivos).</li>
+              <li>Muchos latidos anómalos se reconstruyen bien y <strong>no se marcan</strong>. Vea la sensibilidad del modelo en el panel de la izquierda: un resultado sin atípicos no descarta una arritmia.</li>
+              <li>“Atípico” no es un diagnóstico: el modelo no distingue el tipo de arritmia, ni evalúa ritmo, intervalos o segmento ST.</li>
+              <li>El modelo del proyecto aprende con los latidos normales de 18 registros de MIT-BIH y fija el umbral con otros 4, en derivación MLII a 360 Hz. Otras derivaciones, frecuencias, equipos o poblaciones no están validados.</li>
+              <li>El detector automático de picos R no está validado; si hay anotaciones, úselas.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Proyecto académico de Redes Neuronales Artificiales, Universidad Nacional de Colombia, Sede Medellín.
+        Datos de entrenamiento: MIT-BIH Arrhythmia Database (PhysioNet).</p>
+        <p id="footer-model"></p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

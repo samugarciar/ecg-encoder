@@ -1,7 +1,8 @@
 """Sirve la interfaz web/ en local con las mismas cabeceras que Vercel (web/vercel.json).
 
 Uso: python scripts/serve_web.py [--port 8000]   y abrir http://localhost:8000
-Con http://localhost:8000/?ejemplo la página carga y analiza el ECG sintético de ejemplo.
+Con http://localhost:8000/herramienta.html?ejemplo la herramienta carga y analiza el ECG
+sintético de ejemplo.
 """
 
 from __future__ import annotations

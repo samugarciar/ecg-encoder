@@ -1,6 +1,8 @@
-/* Sistema de diseño de la interfaz: herramienta clínica sobria, tema oscuro por defecto.
-   El rojo (--atypical) se usa SOLO para lo atípico; el azul (--accent) solo para lo interactivo;
-   el ámbar (--warning) para los avisos. La variante clara se aplica al imprimir. */
+/* Sistema de diseño del sitio: clínico y sobrio. Tema claro sobre papel de ECG por defecto y
+   oscuro si el sistema lo pide. Cada color tiene un solo significado:
+   el rojo (--atypical) SOLO para lo atípico; el azul (--accent) solo para lo interactivo;
+   el ámbar (--warning) para los avisos; el cian (--reconstruction) para lo que reconstruye el modelo.
+   La variante [data-theme="print"] (fondo blanco) la activa app.js antes de imprimir. */
 
 @font-face {
   font-family: "Inter";
@@ -11,36 +13,64 @@
 }
 
 :root {
-  color-scheme: dark;
-  --bg: #0b1220;
-  --surface: #111a2b;
-  --surface-2: #16213a;
-  --border: #22304a;
-  --text: #e6ebf2;
-  --text-muted: #93a1b8;
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --border: #d5dbe5;
+  --text: #0f172a;
+  --text-muted: #475569;
   --text-subtle: #64748b;
-  --accent: #3b82f6;
-  --accent-soft: rgba(59, 130, 246, 0.08);
-  --accent-hover: #2f6fd8;
-  --atypical: #f2545b;
-  --atypical-soft: rgba(242, 84, 91, 0.12);
-  --atypical-band: rgba(242, 84, 91, 0.10);
-  --atypical-fill: rgba(242, 84, 91, 0.18);
-  --normal: #7c93b8;
-  --warning: #f5b83d;
-  --warning-soft: rgba(245, 184, 61, 0.10);
-  --reconstruction: #22d3ee;
-  --ecg-trace: #e6ebf2;
-  --ecg-grid-minor: rgba(148, 163, 184, 0.05);
-  --ecg-grid-major: rgba(148, 163, 184, 0.13);
-  --chart-bg: #0e1626;
+  --accent: #1d4ed8;
+  --accent-soft: rgba(29, 78, 216, 0.07);
+  --accent-hover: #1e40af;
+  --atypical: #b91c1c;
+  --atypical-soft: rgba(185, 28, 28, 0.10);
+  --atypical-band: rgba(185, 28, 28, 0.08);
+  --atypical-fill: rgba(185, 28, 28, 0.16);
+  --normal: #64748b;
+  --warning: #92400e;
+  --warning-soft: #fff7e6;
+  --reconstruction: #0e7490;
+  --ecg-trace: #0f172a;
+  --ecg-grid-minor: #fbe3e5;
+  --ecg-grid-major: #f2b8bd;
+  --chart-bg: #ffffff;
   --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
   --r-card: 10px; --r-ctl: 8px;
   --topbar: 56px;
 }
 
-/* Variante clara para imprimir (también la activa app.js antes de imprimir, para los canvas) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="print"]) {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --surface: #111a2b;
+    --surface-2: #16213a;
+    --border: #22304a;
+    --text: #e6ebf2;
+    --text-muted: #93a1b8;
+    --text-subtle: #64748b;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.08);
+    --accent-hover: #2f6fd8;
+    --atypical: #f2545b;
+    --atypical-soft: rgba(242, 84, 91, 0.12);
+    --atypical-band: rgba(242, 84, 91, 0.10);
+    --atypical-fill: rgba(242, 84, 91, 0.18);
+    --normal: #7c93b8;
+    --warning: #f5b83d;
+    --warning-soft: rgba(245, 184, 61, 0.10);
+    --reconstruction: #22d3ee;
+    --ecg-trace: #e6ebf2;
+    --ecg-grid-minor: rgba(148, 163, 184, 0.05);
+    --ecg-grid-major: rgba(148, 163, 184, 0.13);
+    --chart-bg: #0e1626;
+  }
+}
+
+/* Variante para imprimir: fondo blanco y cuadrícula rosa (también para los canvas) */
 :root[data-theme="print"] {
   color-scheme: light;
   --bg: #ffffff;
@@ -106,9 +136,9 @@ code { font-family: inherit; font-weight: 500; background: var(--surface-2); pad
 .demo { position: relative; }
 .demo[hidden] { display: none; }
 .demo-pill { display: inline-flex; align-items: center; gap: var(--s2); font: inherit; font-size: 13px; font-weight: 500;
-  color: var(--warning); background: var(--warning-soft); border: 1px solid rgba(245, 184, 61, 0.35);
+  color: var(--warning); background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
   border-radius: 999px; padding: 5px var(--s3); cursor: pointer; white-space: nowrap; }
-.demo-pill:hover { background: rgba(245, 184, 61, 0.16); }
+.demo-pill:hover { background: color-mix(in srgb, var(--warning) 14%, transparent); }
 .demo-popover { position: absolute; right: 0; top: calc(100% + var(--s2)); width: min(340px, calc(100vw - 32px));
   padding: var(--s3) var(--s4); border-radius: var(--r-card); background: var(--surface-2); border: 1px solid var(--border);
   color: var(--text-muted); font-size: 13px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -411,6 +441,35 @@ code { font-family: inherit; font-weight: 500; background: var(--surface-2); pad
 
 .footer { padding: var(--s2) var(--s1) 0; color: var(--text-subtle); font-size: 12px; }
 .footer p + p { margin-top: var(--s1); overflow-wrap: anywhere; }
+
+/* ---------- Resultados: mesa de trabajo en dos columnas ----------
+   A la izquierda lo que se recorre (trazado, error por latido, comparación con las anotaciones);
+   a la derecha, fijo, el latido seleccionado. Así se elige un latido y se ve sin desplazarse. */
+.workbench { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr); gap: var(--s4); align-items: start; }
+.workbench-main, .workbench-side { display: grid; gap: var(--s4); min-width: 0; align-content: start; }
+.workbench-side { position: sticky; top: calc(var(--topbar) + var(--s4)); }
+
+/* ---------- Con resultados: la barra lateral sube y se pliega ----------
+   Antes de analizar, la barra lateral guía la carga. Después, pasa arriba como un panel
+   plegable (app.js la pliega al analizar) y los resultados usan todo el ancho. */
+.layout:has(#results:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+.layout:has(#results:not([hidden])) .sidebar { position: static; height: auto; border-right: 0;
+  border-bottom: 1px solid var(--border); }
+.layout:has(#results:not([hidden])) .sidebar-toggle { display: flex; align-items: center; justify-content: space-between;
+  width: 100%; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: var(--surface); border: 0;
+  padding: var(--s3) var(--s6); cursor: pointer; }
+.layout:has(#results:not([hidden])) .sidebar-toggle .icon { transition: transform 0.15s; }
+.layout:has(#results:not([hidden])) .sidebar.is-collapsed .sidebar-toggle .icon { transform: rotate(-90deg); }
+.layout:has(#results:not([hidden])) .sidebar.is-collapsed .sidebar-body { display: none; }
+.layout:has(#results:not([hidden])) .sidebar-body { overflow: visible; padding-top: 0; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s8); }
+@media (max-width: 1100px) {
+  .layout:has(#results:not([hidden])) .sidebar-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1240px) {
+  .workbench { grid-template-columns: minmax(0, 1fr); }
+  .workbench-side { position: static; }
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
