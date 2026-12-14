@@ -62,24 +62,134 @@
             claro y la única que tienen los 44 registros usados (decisión D‑004).</p>
           </div>
           <figure class="figure">
-            <div class="figure-frame">
-              <svg class="conduction" viewBox="0 0 360 300" role="img" aria-label="Esquema del sistema de conducción: el impulso nace en el nódulo sinusal, recorre las aurículas, pasa por el nódulo auriculoventricular y baja por las ramas hasta los ventrículos.">
-                <path class="heart" d="M180 280C110 232 40 182 40 110 40 62 76 30 118 30c28 0 50 14 62 36 12-22 34-36 62-36 42 0 78 32 78 80 0 72-70 122-140 170Z"/>
-                <path class="septum" d="M180 120V250"/>
-                <path class="pathway" pathLength="1" d="M112 74 L150 104 L180 120 L180 200 M180 150 L130 210 M180 150 L232 210"/>
-                <circle class="node" cx="112" cy="74" r="8"/>
-                <circle class="node" cx="180" cy="120" r="7"/>
-                <text class="dlabel" x="104" y="56" text-anchor="end">Nódulo sinusal</text>
-                <text class="dlabel" x="194" y="116">Nódulo AV</text>
-                <text class="dlabel" x="194" y="168">Haz de His</text>
-                <text class="dlabel" x="96" y="230" text-anchor="middle">Rama derecha</text>
-                <text class="dlabel" x="262" y="230" text-anchor="middle">Rama izquierda</text>
-                <text class="dlabel subtle" x="70" y="140" text-anchor="middle">Aurículas</text>
-                <text class="dlabel subtle" x="180" y="268" text-anchor="middle">Ventrículos</text>
+            <div class="figure-frame heart-frame">
+              <svg class="heart-fig" viewBox="0 0 520 470" role="img" aria-labelledby="heart-title">
+                <title id="heart-title">Corte frontal del corazón con su sistema de conducción. El impulso nace en el nódulo sinusal, activa las aurículas, se frena en el nódulo auriculoventricular, cruza el anillo fibroso por el haz de His y baja por las ramas derecha e izquierda hasta las fibras de Purkinje, que activan los ventrículos. Debajo, el ECG que produce cada paso.</title>
+                <defs>
+                  <radialGradient id="hc-muscle" cx="38%" cy="32%" r="78%">
+                    <stop offset="0" class="hc-stop-hi"/>
+                    <stop offset="1" class="hc-stop-lo"/>
+                  </radialGradient>
+                  <clipPath id="hc-clip">
+                    <path d="M100 100C74 104 56 130 56 162C56 190 64 208 80 220C92 262 130 312 190 345C230 366 270 378 300 376C322 374 336 362 342 344C360 296 368 236 352 180C346 160 340 140 334 124C326 104 304 96 282 98C264 100 250 106 234 108C212 104 180 100 160 99C148 98 138 98 136 99Z"/>
+                  </clipPath>
+                  <clipPath id="hc-ecg-clip">
+                    <rect class="hc-ecg-reveal" x="36" y="370" width="448" height="80"/>
+                  </clipPath>
+                </defs>
+
+                <g transform="translate(52 6)">
+                  <!-- Grandes vasos (detrás del músculo): rojo, sangre oxigenada; azul, sin oxígeno -->
+                  <g class="hc-vessels">
+                    <path class="hc-artery-edge" d="M330 132L362 122M334 156L366 158" stroke-width="15"/>
+                    <path class="hc-artery" d="M330 132L362 122M334 156L366 158" stroke-width="11"/>
+                    <path class="hc-artery-edge" d="M210 140C206 84 208 46 238 32C264 22 292 32 298 62L300 118" stroke-width="38"/>
+                    <path class="hc-artery" d="M210 140C206 84 208 46 238 32C264 22 292 32 298 62L300 118" stroke-width="34"/>
+                    <path class="hc-vein-edge" d="M238 160C242 122 250 98 268 82C286 68 310 72 336 82" stroke-width="32"/>
+                    <path class="hc-vein" d="M238 160C242 122 250 98 268 82C286 68 310 72 336 82" stroke-width="28"/>
+                    <path class="hc-vein-edge" d="M118 4V112M100 196L76 262" stroke-width="40"/>
+                    <path class="hc-vein" d="M118 4V112M100 196L76 262" stroke-width="36"/>
+                  </g>
+
+                  <!-- Miocardio -->
+                  <path class="hc-muscle" fill="url(#hc-muscle)" d="M100 100C74 104 56 130 56 162C56 190 64 208 80 220C92 262 130 312 190 345C230 366 270 378 300 376C322 374 336 362 342 344C360 296 368 236 352 180C346 160 340 140 334 124C326 104 304 96 282 98C264 100 250 106 234 108C212 104 180 100 160 99C148 98 138 98 136 99Z"/>
+                  <!-- Activación del músculo: aurículas arriba del anillo, ventrículos abajo -->
+                  <g clip-path="url(#hc-clip)">
+                    <path class="hc-glow hc-glow-atria" d="M0 0H420V160L370 164C262 186 160 206 60 226L0 238Z"/>
+                    <path class="hc-glow hc-glow-vent" d="M0 238L60 226C160 206 262 186 370 164L420 160V420H0Z"/>
+                  </g>
+
+                  <!-- Cavidades -->
+                  <path class="hc-cavity" d="M106 110C82 116 68 138 68 164C68 186 80 204 100 210C130 214 168 206 192 194C200 172 198 140 186 124C172 110 134 104 106 110Z"/>
+                  <path class="hc-cavity" d="M216 150C220 130 248 116 280 114C308 112 330 124 334 144C336 158 326 166 306 168C276 172 238 176 222 168C216 164 214 158 216 150Z"/>
+                  <path class="hc-cavity" d="M98 230C140 222 180 212 214 204C228 259 254 309 286 352C258 358 226 350 196 334C142 306 110 266 98 230Z"/>
+                  <path class="hc-cavity" d="M246 200C272 194 302 188 330 184C342 236 336 292 320 334C314 344 308 348 302 346C290 328 276 296 266 262C258 240 250 218 246 200Z"/>
+
+                  <!-- Músculos papilares, cuerdas tendinosas y válvulas (tricúspide y mitral) -->
+                  <path class="hc-papillary" d="M318 320C308 302 302 282 306 262C314 272 322 292 326 312Z"/>
+                  <path class="hc-papillary" d="M172 326C176 312 182 302 192 296C196 308 190 320 184 332Z"/>
+                  <path class="hc-chord" d="M266 226L305 262M316 214L307 262M124 246L191 296M196 230L192 296"/>
+                  <path class="hc-valve" d="M252 199C256 210 260 218 266 226M326 185C324 196 320 206 316 214M110 228C114 236 118 241 124 246M206 207C202 216 199 223 196 230"/>
+
+                  <!-- Anillo fibroso: aísla aurículas de ventrículos; solo lo cruza el haz de His -->
+                  <path class="hc-ring" clip-path="url(#hc-clip)" d="M60 226C160 206 262 186 370 164"/>
+
+                  <g clip-path="url(#hc-clip)">
+                    <!-- Sistema de conducción: trazado fijo -->
+                    <g class="hc-path">
+                      <path d="M116 108C150 110 182 128 194 152C200 166 202 180 204 191"/>
+                      <path d="M116 108C90 130 86 180 116 200C146 212 182 200 204 191"/>
+                      <path d="M116 108C150 98 196 102 228 116C256 124 296 118 324 128"/>
+                      <path d="M204 191C212 198 220 203 230 208"/>
+                      <path d="M230 208C234 258 258 308 288 350"/>
+                      <path d="M230 208C248 214 256 236 262 256C270 284 282 318 300 344"/>
+                      <path class="hc-thin" d="M288 356C258 364 222 354 194 340C146 314 112 278 94 236M300 348C318 342 330 314 336 286C342 252 342 214 336 186"/>
+                      <path class="hc-thin" d="M310 352L318 366M330 316L346 322M340 262L356 262M340 214L354 210M250 362L246 374M200 344L194 356M150 316L140 326M112 270L100 276"/>
+                    </g>
+
+                    <!-- Sistema de conducción: impulso animado (pathLength=1 para dibujarlo de punta a punta) -->
+                    <g class="hc-imp">
+                      <path class="hc-imp-atria" pathLength="1" d="M116 108C150 110 182 128 194 152C200 166 202 180 204 191"/>
+                      <path class="hc-imp-atria" pathLength="1" d="M116 108C90 130 86 180 116 200C146 212 182 200 204 191"/>
+                      <path class="hc-imp-atria" pathLength="1" d="M116 108C150 98 196 102 228 116C256 124 296 118 324 128"/>
+                      <path class="hc-imp-his" pathLength="1" d="M204 191C212 198 220 203 230 208"/>
+                      <path class="hc-imp-branch" pathLength="1" d="M230 208C234 258 258 308 288 350"/>
+                      <path class="hc-imp-branch" pathLength="1" d="M230 208C248 214 256 236 262 256C270 284 282 318 300 344"/>
+                      <path class="hc-imp-pk hc-thin" pathLength="1" d="M288 356C258 364 222 354 194 340C146 314 112 278 94 236"/>
+                      <path class="hc-imp-pk hc-thin" pathLength="1" d="M300 348C318 342 330 314 336 286C342 252 342 214 336 186"/>
+                    </g>
+                  </g>
+
+                  <!-- Nódulos -->
+                  <circle class="hc-halo hc-halo-sa" cx="116" cy="108" r="14"/>
+                  <circle class="hc-halo hc-halo-av" cx="204" cy="191" r="13"/>
+                  <ellipse class="hc-node" cx="116" cy="108" rx="7" ry="5"/>
+                  <ellipse class="hc-node" cx="204" cy="191" rx="6.5" ry="4.5"/>
+
+                  <!-- Cámaras -->
+                  <g class="hc-chamber">
+                    <text x="132" y="168">AD</text>
+                    <text x="284" y="150">AI</text>
+                    <text x="168" y="262">VD</text>
+                    <text x="294" y="234">VI</text>
+                  </g>
+
+                  <!-- Marcas numeradas (ver la lista) -->
+                  <g class="hc-badges">
+                    <path class="hc-leader" d="M76 102L108 107M332 352L348 368"/>
+                    <g transform="translate(68 100)"><circle r="9"/><text y="4">1</text></g>
+                    <g transform="translate(156 144)"><circle r="9"/><text y="4">2</text></g>
+                    <g transform="translate(180 178)"><circle r="9"/><text y="4">3</text></g>
+                    <g transform="translate(210 228)"><circle r="9"/><text y="4">4</text></g>
+                    <g transform="translate(266 304)"><circle r="9"/><text y="4">5</text></g>
+                    <g transform="translate(354 374)"><circle r="9"/><text y="4">6</text></g>
+                  </g>
+                </g>
+
+                <!-- ECG sincronizado -->
+                <g class="hc-ecg">
+                  <path class="hc-ecg-base" d="M40 420H480"/>
+                  <g clip-path="url(#hc-ecg-clip)">
+                    <path class="hc-ecg-trace" d="M40 420H80C86 420 88 411 96 411C104 411 106 420 112 420H140L144 424L152 384L159 428L164 420H200C212 420 220 406 234 406C248 406 254 420 266 420H480"/>
+                  </g>
+                  <text class="hc-wave hc-wave-p" x="96" y="452">P</text>
+                  <text class="hc-wave hc-wave-pr" x="126" y="452">PR</text>
+                  <text class="hc-wave hc-wave-qrs" x="152" y="452">QRS</text>
+                  <text class="hc-wave hc-wave-t" x="234" y="452">T</text>
+                </g>
               </svg>
+              <ol class="hc-legend">
+                <li><strong>Nódulo sinusal.</strong> Genera el impulso.</li>
+                <li><strong>Vías auriculares.</strong> Activan las aurículas: onda P.</li>
+                <li><strong>Nódulo AV.</strong> Frena el impulso: segmento PR.</li>
+                <li><strong>Haz de His.</strong> Único paso por el anillo fibroso.</li>
+                <li><strong>Ramas derecha e izquierda.</strong> Bajan por el tabique.</li>
+                <li><strong>Fibras de Purkinje.</strong> Activan los ventrículos: QRS.</li>
+              </ol>
             </div>
-            <figcaption>Esquema simplificado del recorrido del impulso, visto de frente: la derecha del paciente queda a
-            la izquierda del dibujo.</figcaption>
+            <figcaption>Corte frontal del corazón visto de frente (la derecha del paciente queda a la izquierda). AD y AI son
+            las aurículas derecha e izquierda; VD y VI, los ventrículos. En ámbar, el impulso a cámara lenta, al mismo
+            tiempo que se dibuja cada onda del ECG. Esquema ilustrativo, no a escala.</figcaption>
           </figure>
         </div>
       </section>
