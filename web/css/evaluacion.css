@@ -97,3 +97,17 @@
 .bar-val { fill: var(--m); }
 .bar-label { fill: var(--text); font: 600 11.5px var(--font); }
 .bar-note { fill: var(--text-subtle); font: 500 11px var(--font); }
+
+/* Código QR del encabezado, para que el público abra la página en su celular */
+.page-head-inner.has-qr { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s8); }
+.head-text { display: grid; gap: var(--s4); min-width: 0; }
+.qr-card { margin: 0; display: grid; justify-items: center; gap: var(--s3); max-width: 220px; padding: var(--s4);
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); text-align: center; }
+.qr-card img { display: block; width: 168px; height: 168px; border-radius: 6px; background: #ffffff; }
+.qr-card figcaption { font-size: 13.5px; line-height: 1.45; color: var(--text-muted); }
+.qr-card figcaption strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+@media (max-width: 760px) {
+  .page-head-inner.has-qr { grid-template-columns: minmax(0, 1fr); }
+  .qr-card { display: none; }
+}
+@media print { .qr-card { display: none; } }
