@@ -45,7 +45,8 @@ export function bandFrom(xs, lo, hi, sx, sy) {
  */
 export function chart(host, opts) {
   // Con etiqueta de eje y se deja una franja arriba para escribirla sin pisar los números
-  const defaultMargin = { top: opts.yLabel ? 26 : 12, right: 14, bottom: 32, left: 46 };
+  // y con etiqueta de eje x, una franja abajo para que no pise los números del eje
+  const defaultMargin = { top: opts.yLabel ? 26 : 12, right: 14, bottom: opts.xLabel ? 46 : 32, left: 46 };
   const { width = 720, height = 260, margin = defaultMargin } = opts;
   host.textContent = "";
   const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": opts.label || "" }, host);
@@ -85,7 +86,7 @@ export function chart(host, opts) {
     t.textContent = yf(v);
   }
   if (opts.xLabel) {
-    const t = el("text", { x: width - margin.right, y: height - 4, "text-anchor": "end", class: "axis-label" }, axes);
+    const t = el("text", { x: width - margin.right, y: height - 6, "text-anchor": "end", class: "axis-label" }, axes);
     t.textContent = opts.xLabel;
   }
   if (opts.yLabel) {

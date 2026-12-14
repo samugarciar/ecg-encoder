@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Evaluación · Latidos atípicos en ECG</title>
+  <meta name="description" content="Cómo se midió el autoencoder: sensibilidad, especificidad, curvas ROC y PR, la comparación de cuatro tamaños de cuello y el análisis de sobreajuste.">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316213A'/%3E%3Cpath d='M3 18h7l2.5-7 4 13 3-9h9.5' fill='none' stroke='%2322D3EE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/evaluacion.css">
+  <script type="module" src="js/site/evaluacion.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Latidos atípicos en ECG, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M3 18h7l2.5-7 4 13 3-9h9.5"/></svg>
+      <span>Latidos atípicos en ECG</span>
+    </a>
+    <nav class="journey" aria-label="Recorrido del proyecto">
+      <ol>
+        <li><a href="datos.html"><span class="journey-n">1</span><span class="journey-label">Datos</span></a></li>
+        <li><a href="autoencoder.html"><span class="journey-n">2</span><span class="journey-label">Autoencoder</span></a></li>
+        <li><a href="arquitectura.html"><span class="journey-n">3</span><span class="journey-label">Arquitecturas</span></a></li>
+        <li><a href="evaluacion.html" aria-current="page"><span class="journey-n">4</span><span class="journey-label">Evaluación</span></a></li>
+        <li><a href="herramienta.html"><span class="journey-n">5</span><span class="journey-label">Herramienta</span></a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main class="page" id="contenido">
+    <section class="page-head paper">
+      <div class="page-head-inner">
+        <p class="eyebrow">Paso 4 · La evaluación</p>
+        <h1>Qué tan bien detecta, y si aprendió de más</h1>
+        <p class="lede">Medimos al autoencoder con 10 006 latidos de 4 pacientes que nunca vio al entrenar: cuántos
+        latidos anómalos encuentra, cuántas falsas alarmas da y si lo que aprendió sirve para pacientes nuevos.
+        Así elegimos el tamaño del cuello del modelo final.</p>
+      </div>
+    </section>
+
+    <div class="page-body">
+      <!-- 1 -->
+      <section class="section" aria-labelledby="s1">
+        <div class="section-head">
+          <span class="section-num">1 · Las cuentas</span>
+          <h2 id="s1">Aciertos y errores, en cuatro casillas</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose">
+            <p>Cada latido termina en una de cuatro casillas, según lo que dijeron los cardiólogos y lo que dijo el
+            modelo. De ahí salen las tres cifras que importan:</p>
+            <ul>
+              <li><strong>Sensibilidad:</strong> de los latidos anómalos, qué fracción marca el modelo.</li>
+              <li><strong>Especificidad:</strong> de los normales, qué fracción deja pasar sin alarma.</li>
+              <li><strong>Precisión:</strong> de lo que marca, qué fracción es de verdad anómalo.</li>
+            </ul>
+            <p>Todas las cifras de esta página son de <strong>validación</strong>: los 4 pacientes (116, 119, 209 y
+            223) que se usaron para fijar el umbral y comparar modelos. Los 22 pacientes de prueba siguen guardados
+            para una única evaluación final, así que estas cifras todavía no son el resultado definitivo.</p>
+          </div>
+          <figure class="figure">
+            <div class="confusion" id="confusion" role="table" aria-label="Matriz de confusión del modelo final en validación"></div>
+            <figcaption id="cap-confusion">Modelo final (cuello de 8) en validación, con el umbral del proyecto.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="section" aria-labelledby="s2">
+        <div class="section-head">
+          <span class="section-num">2 · El umbral</span>
+          <h2 id="s2">Muévelo tú: sensibilidad contra falsas alarmas</h2>
+          <p class="hint">Arrastra el control: todo latido con error por encima del umbral se marca como atípico.</p>
+        </div>
+        <figure class="figure">
+          <div class="figure-frame threshold-frame">
+            <div id="fig-threshold"></div>
+            <div class="threshold-controls">
+              <label for="thr-range" class="thr-label">Umbral: <strong id="thr-value">—</strong></label>
+              <input type="range" id="thr-range" min="0" max="120" step="1" aria-describedby="thr-readout">
+              <button type="button" class="chip" id="thr-reset">Volver al del proyecto (P95)</button>
+            </div>
+            <dl class="thr-readout" id="thr-readout" aria-live="polite">
+              <div><dt>Sensibilidad</dt><dd id="thr-sens">—</dd></div>
+              <div><dt>Especificidad</dt><dd id="thr-spec">—</dd></div>
+              <div><dt>Precisión</dt><dd id="thr-prec">—</dd></div>
+              <div><dt>Falsas alarmas</dt><dd id="thr-fa">—</dd></div>
+            </dl>
+          </div>
+          <figcaption>Cuántos latidos de cada grupo tienen cada nivel de error (eje en escala logarítmica). Bajar el
+          umbral encuentra más anómalos pero también marca más normales. El proyecto lo fija en el percentil 95 del
+          error de los normales de validación (D‑010): por construcción, 5 de cada 100 normales dan una falsa alarma.</figcaption>
+        </figure>
+      </section>
+
+      <!-- 3 -->
+      <section class="section" aria-labelledby="s3">
+        <div class="section-head">
+          <span class="section-num">3 · Por tipo de latido</span>
+          <h2 id="s3">Qué encuentra y qué se le escapa</h2>
+        </div>
+        <div class="two-col">
+          <div class="types-bars" id="types-bars"></div>
+          <div class="prose">
+            <p>El modelo encuentra la mayoría de las <strong>extrasístoles ventriculares</strong>: nacen en el
+            ventrículo, con un QRS ancho y deformado, muy distinto de lo que aprendió.</p>
+            <p>Los <strong>prematuros auriculares</strong> son más difíciles: el impulso baja por el camino normal y
+            el QRS se ve casi igual; lo que cambia es sobre todo el momento en que llegan, y el modelo solo mira la
+            forma de cada latido, no el ritmo.</p>
+            <p>Por la misma razón no detecta los <strong>escapes auriculares</strong> (QRS normal) ni las
+            <strong>fusiones</strong> (mitad latido normal). Es un límite del enfoque, no del tamaño de la red: ninguno
+            de los cuatro modelos probados los detecta.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="section" aria-labelledby="s4">
+        <div class="section-head">
+          <span class="section-num">4 · La comparación</span>
+          <h2 id="s4">Cuatro tamaños de cuello, en igualdad de condiciones</h2>
+          <p class="hint">Mismo equipo, misma semilla, mismos datos y mismo protocolo; solo cambia cuántos números
+          tiene el cuello. Cada punto de una curva es un umbral distinto; el círculo es el del proyecto.</p>
+        </div>
+        <div class="chips" id="model-chips" role="group" aria-label="Modelos que se muestran"></div>
+        <div class="pair-charts">
+          <figure class="figure">
+            <div class="figure-frame" id="fig-roc"></div>
+            <figcaption>Curva ROC: cuántos anómalos encuentra (arriba) a cambio de cuántas falsas alarmas (derecha).
+            Mejor cuanto más arriba y a la izquierda.</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="figure-frame" id="fig-pr"></div>
+            <figcaption>Curva de precisión y sensibilidad: con pocos anómalos (15 % de los latidos) es más exigente que
+            la ROC. Mejor cuanto más arriba.</figcaption>
+          </figure>
+        </div>
+        <div class="table-wrap">
+          <table class="cmp-table" id="cmp-table">
+            <caption class="visually-hidden">Métricas en validación de los cuatro tamaños de cuello</caption>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="section" aria-labelledby="s5">
+        <div class="section-head">
+          <span class="section-num">5 · El sobreajuste</span>
+          <h2 id="s5">¿Aprendió de más?</h2>
+        </div>
+        <div class="prose">
+          <p>Un modelo <strong>sobreajusta</strong> cuando aprende detalles de sus datos de entrenamiento que no se
+          repiten en datos nuevos. Aquí los datos nuevos son pacientes nuevos. Un autoencoder tiene además un riesgo
+          propio, la <strong>sobre-generalización</strong>: si entrena de más, aprende a reconstruir también lo
+          anómalo, y entonces detecta peor aunque su error siga bajando. Lo revisamos de tres maneras.</p>
+        </div>
+
+        <h3 class="sub-head">El error al entrenar</h3>
+        <div class="small-multiples" id="fig-history"></div>
+        <p class="caption">Error de reconstrucción de los latidos normales en cada época, en entrenamiento (punteada) y
+        en validación (continua). La marca es la mejor época: el entrenamiento se detiene si validación no mejora en
+        10 épocas (D‑021). Ninguno muestra el sobreajuste clásico, en que el error de validación sube.</p>
+
+        <h3 class="sub-head">¿Entrenar más ayuda a detectar?</h3>
+        <div class="pair-charts">
+          <figure class="figure">
+            <div class="figure-frame" id="fig-epoch-sens"></div>
+            <figcaption>Sensibilidad en validación de los pesos guardados cada 10 épocas (círculo grande: el modelo de
+            cada run).</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="figure-frame" id="fig-epoch-auc"></div>
+            <figcaption>AUC-ROC en validación por época. Varía unos ±0,02 entre épocas de un mismo modelo: diferencias
+            menores que eso no significan nada.</figcaption>
+          </figure>
+        </div>
+        <div class="note" id="note-epochs">
+          <strong>Aquí aparece la sobre-generalización.</strong>
+          <span id="note-epochs-text"></span>
+        </div>
+
+        <h3 class="sub-head">¿Sirve para pacientes nuevos?</h3>
+        <div class="pair-charts">
+          <figure class="figure">
+            <div class="figure-frame" id="fig-separation"></div>
+            <figcaption>Separación: cuántas veces más error tienen los latidos anómalos que los normales, en pacientes
+            de entrenamiento y en pacientes nuevos (validación). Si cae mucho, lo que aprendió a distinguir no se
+            traslada.</figcaption>
+          </figure>
+          <figure class="figure">
+            <div class="figure-frame" id="fig-patients"></div>
+            <figcaption>AUC-ROC en cada paciente de validación. Con solo cuatro, un promedio puede esconder a un paciente
+            difícil.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 6 -->
+      <section class="section" aria-labelledby="s6">
+        <div class="section-head">
+          <span class="section-num">6 · La decisión</span>
+          <h2 id="s6">Por qué el cuello de 8</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose" id="decision-text">
+            <p>Achicar el cuello de 32 a 8 números mejora la detección: con menos espacio, el modelo solo alcanza a
+            guardar lo esencial del latido normal y no aprende a copiar lo anómalo. De 8 a 4 ya empeora: con 4 números
+            ni siquiera los normales de pacientes nuevos se reconstruyen bien.</p>
+            <p>El de 8 es el mejor en todas las medidas de detección, el más parejo entre pacientes y el único que no
+            empeora al entrenar más. Además repite el resultado de un entrenamiento independiente de otro integrante
+            del equipo. Quedó registrado como la decisión D‑024.</p>
+          </div>
+          <div class="note">
+            <strong>Lo que todavía no sabemos</strong>
+            <span>Validación son solo 4 pacientes. La cifra definitiva saldrá de una única evaluación con los 22
+            pacientes de prueba, que hace una persona del equipo con el modelo congelado. Los entrenamientos se
+            hicieron en la GPU de un Mac, que no es reproducible bit a bit: otra corrida puede variar unas
+            centésimas.</span>
+          </div>
+        </div>
+      </section>
+
+      <nav class="pager" aria-label="Siguiente paso">
+        <a class="prev" href="arquitectura.html"><span class="pager-dir">← Paso 3</span><span class="pager-title">Las arquitecturas</span></a>
+        <a class="next" href="herramienta.html"><span class="pager-dir">Paso 5 →</span><span class="pager-title">Probar la herramienta</span></a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p><strong>Herramienta académica, no es un dispositivo médico.</strong> Las figuras usan solo registros de
+      entrenamiento y validación; los de prueba no se muestran.</p>
+      <p>Datos: MIT-BIH Arrhythmia Database (Moody y Mark, 2001), publicada en PhysioNet bajo licencia ODC-By.</p>
+    </div>
+  </footer>
+</body>
+</html>
