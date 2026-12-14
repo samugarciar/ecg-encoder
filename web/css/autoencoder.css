@@ -1,0 +1,189 @@
+/* Página del autoencoder (autoencoder.html). Va después de css/site.css y usa sus tokens:
+   no define colores propios. Cian (--reconstruction) para lo que calcula el modelo, rojo
+   (--atypical) solo para lo que supera el umbral, azul (--accent) para lo interactivo. */
+
+/* ---------- Marco común de las figuras ---------- */
+.ae-frame { display: grid; gap: var(--s3); overflow: visible; }
+.ae-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.ae-play { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 500;
+  padding: 5px var(--s3); border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--accent); cursor: pointer; }
+.ae-play:hover { border-color: var(--accent); }
+.ae-play svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+  stroke-linejoin: round; }
+.ae-play .ae-icon-play { display: none; fill: currentColor; stroke: none; }
+.ae-play.is-paused .ae-icon-play { display: inline; }
+.ae-play.is-paused .ae-icon-pause { display: none; }
+.ae-figure svg text { font-family: var(--font); }
+.ae-legend { margin: 0; }
+.ae-instant, .ae-instant * { transition: none !important; }
+
+/* ---------- 1 · Pasos de la animación ---------- */
+.ae-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
+.ae-steps button { width: 100%; display: grid; gap: 6px; padding: 2px 0; border: 0; background: none; font: inherit;
+  text-align: left; color: var(--text-muted); cursor: pointer; }
+.ae-steps button:hover { color: var(--text); }
+.ae-step-bar { display: block; height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.ae-step-bar > span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.ae-steps .is-done .ae-step-bar > span { transform: scaleX(1); }
+.ae-steps .is-filling .ae-step-bar > span { transform: scaleX(1); transition: transform var(--dur, 2s) linear; }
+.ae-step-name { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; min-width: 0; }
+.ae-step-n { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid currentColor; font-size: 11px; font-weight: 600; }
+.ae-step-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ae-steps button[aria-current="step"] { color: var(--accent); }
+.ae-steps button[aria-current="step"] .ae-step-n { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.ae-step-text { min-height: 3.2em; margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--text); max-width: 86ch; }
+@media (max-width: 640px) {
+  .ae-step-label { display: none; }
+  .ae-step-text { min-height: 6.4em; }
+}
+
+/* ---------- 1 · El latido atraviesa la red ---------- */
+.ae-pipe svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ae-pipe.is-vertical svg { max-width: 440px; margin: 0 auto; }
+.ae-group-label { fill: var(--text-muted); font-size: 13px; font-weight: 600; transition: fill 0.3s; }
+.ae-group.is-current .ae-group-label { fill: var(--text); }
+.ae-dim { fill: var(--text-subtle); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ae-box { fill: var(--chart-bg); stroke: var(--border); stroke-width: 1; transition: stroke 0.3s; }
+.ae-funnel { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; stroke-linejoin: round; transition: stroke 0.3s; }
+.ae-waist { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; transition: stroke 0.3s; }
+.ae-group.is-current :is(.ae-box, .ae-funnel, .ae-waist) { stroke: var(--text-muted); }
+.ae-zero { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; }
+.ae-trace { fill: none; stroke: var(--ecg-trace); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.ae-trace-thin { stroke-width: 1.4; }
+.ae-ghost { fill: none; stroke: var(--ecg-trace); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.55; }
+.ae-recon { fill: none; stroke: var(--reconstruction); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ae-gap { fill: color-mix(in srgb, var(--text-subtle) 28%, transparent); stroke: none; }
+.ae-gap.is-above { fill: var(--atypical-fill); }
+.ae-map-bg { fill: var(--chart-bg); }
+.ae-map-img { image-rendering: pixelated; }
+.ae-map-enc .ae-map-fill { fill: var(--ecg-trace); }
+.ae-map-dec .ae-map-fill { fill: var(--reconstruction); }
+.ae-map-frame { fill: none; stroke: var(--border); stroke-width: 1; }
+.ae-bar { fill: var(--reconstruction); transform-box: fill-box; }
+.ae-bar.grow-up { transform-origin: 50% 100%; }
+.ae-bar.grow-down { transform-origin: 50% 0; }
+.ae-bar.grow-right { transform-origin: 0 50%; }
+.ae-bar.grow-left { transform-origin: 100% 50%; }
+.ae-val { fill: var(--text-muted); font-size: 10.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ae-err { fill: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ae-err.is-above { fill: var(--atypical); }
+.ae-arrow path, .ae-arrow polyline { fill: none; stroke: var(--text-subtle); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Estados de la animación: cada pieza aparece en su paso (clase is-shown), con su retraso --d */
+.ae-st { opacity: 0; transition: opacity 0.5s ease var(--d, 0s), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s); }
+.ae-st.is-shown { opacity: 1; }
+.ae-map.ae-st { transform-box: fill-box; transform-origin: center; transform: scale(0.6); }
+.ae-map.ae-st.is-shown { transform: none; }
+.ae-bar.ae-st.grow-up, .ae-bar.ae-st.grow-down { transform: scaleY(0); }
+.ae-bar.ae-st.grow-left, .ae-bar.ae-st.grow-right { transform: scaleX(0); }
+.ae-bar.ae-st.is-shown { transform: none; }
+.ae-reveal.ae-st { opacity: 1; transform-box: fill-box; transform-origin: left center; transform: scaleX(0);
+  transition: transform 1.3s ease-in-out var(--d, 0s); }
+.ae-reveal.ae-st.is-shown { transform: none; }
+
+/* ---------- 2 · Galería de reconstrucciones ---------- */
+.ae-gallery-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.ae-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s4); }
+.ae-card { display: grid; gap: var(--s2); padding: var(--s4); border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--surface); align-content: start; }
+.ae-card.is-alarm { border-color: color-mix(in srgb, var(--atypical) 40%, var(--border)); }
+.ae-card-chart { background: var(--chart-bg); border: 1px solid var(--border); border-radius: var(--r-ctl); }
+.ae-card-chart svg, .ae-meter svg { display: block; width: 100%; height: auto; }
+.ae-card-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); flex-wrap: wrap;
+  margin: 0; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ae-card-foot strong { color: var(--text); font-weight: 600; }
+.ae-verdict { font-weight: 600; font-size: 12.5px; }
+.ae-card.is-ok .ae-verdict { color: var(--text-muted); }
+.ae-card.is-alarm .ae-verdict { color: var(--atypical); }
+.ae-card.is-miss .ae-verdict { color: var(--warning); }
+.ae-meter-track { stroke: var(--border); stroke-width: 4; stroke-linecap: round; }
+.ae-meter-alarm { stroke: var(--atypical-fill); stroke-width: 4; stroke-linecap: round; }
+.ae-meter-thr { stroke: var(--text-muted); stroke-width: 1.5; }
+.ae-meter-label { fill: var(--text-subtle); font: 500 10.5px var(--font); }
+.ae-meter-dot { fill: var(--normal); stroke: var(--surface); stroke-width: 1.5; }
+.ae-meter-dot.is-above { fill: var(--atypical); }
+.ae-summary { margin: 0; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; max-width: 86ch; }
+.ae-summary strong { color: var(--text); font-weight: 600; }
+.ae-key-recon { width: 18px; height: 0; border-top: 2px dashed var(--reconstruction); }
+.ae-key-gap { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--text-subtle) 28%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .ae-card { animation: ae-fade-in 0.35s ease both; }
+  .ae-card:nth-child(2) { animation-delay: 0.04s; }
+  .ae-card:nth-child(3) { animation-delay: 0.08s; }
+  .ae-card:nth-child(4) { animation-delay: 0.12s; }
+  .ae-card:nth-child(5) { animation-delay: 0.16s; }
+  .ae-card:nth-child(6) { animation-delay: 0.2s; }
+}
+@keyframes ae-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 3 · Convolución ---------- */
+.ae-conv svg { display: block; width: 100%; height: auto; }
+.figure-frame .ae-glyph { display: inline-block; width: 22px; height: 12px; margin-right: 6px; vertical-align: -1px; fill: currentColor; }
+.ae-panel-label { fill: var(--text-muted); font-size: 12px; font-weight: 600; }
+.ae-window { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.ae-guide { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.55; }
+.ae-dot { fill: var(--accent); stroke: var(--chart-bg); stroke-width: 1; }
+.ae-dot.is-pad { fill: var(--chart-bg); stroke: var(--accent); }
+.ae-callout { stroke: var(--accent); stroke-width: 1; opacity: 0.35; }
+.ae-zoom { fill: var(--surface); stroke: var(--border); stroke-width: 1; }
+.ae-row-label { fill: var(--text-muted); font-size: 12px; font-weight: 500; }
+.ae-cell { fill: var(--text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ae-cell-w { fill: var(--reconstruction); font-weight: 600; }
+.ae-cell-w.is-neg { opacity: 0.8; }
+.ae-rule { stroke: var(--border); stroke-width: 1; }
+.ae-sum { fill: var(--text); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ae-sum-part { fill: var(--text); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ae-mbar { fill: var(--reconstruction); transition: opacity 0.15s; }
+.ae-mbar.is-neg { opacity: 0.45; }
+.ae-mbar.is-future { opacity: 0; }
+.ae-mbar.is-current { fill: var(--accent); opacity: 1; }
+.ae-slider { display: flex; align-items: center; gap: var(--s3); font-size: 13px; color: var(--text-muted); }
+.ae-slider input { flex: 1; min-width: 0; accent-color: var(--accent); }
+@media (max-width: 640px) {
+  .ae-cell { font-size: 11px; }
+  .ae-sum { font-size: 13px; }
+  .ae-row-label { font-size: 11px; }
+}
+
+/* ---------- 4 · Del error a la alarma ---------- */
+.ae-errors svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ae-h-n { fill: var(--normal); }
+.ae-h-V { fill: var(--atypical); }
+.ae-h-S { fill: color-mix(in srgb, var(--atypical) 50%, transparent); }
+.ae-h-other { fill: color-mix(in srgb, var(--atypical) 22%, transparent); }
+.ae-key-n, .ae-key-s, .ae-key-v, .ae-key-o { width: 12px; height: 10px; border-radius: 2px; }
+.ae-key-n { background: var(--normal); }
+.ae-key-v { background: var(--atypical); }
+.ae-key-s { background: color-mix(in srgb, var(--atypical) 50%, transparent); }
+.ae-key-o { background: color-mix(in srgb, var(--atypical) 22%, transparent); }
+.ae-alarm-zone { fill: var(--atypical-band); }
+.ae-axis { fill: var(--text-muted); font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ae-axis-line { stroke: var(--text-subtle); stroke-width: 1; }
+.ae-half-label { fill: var(--text); font-size: 12.5px; font-weight: 600; }
+.ae-thr-line { stroke: var(--text); stroke-width: 2; }
+.ae-thr-tag { fill: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ae-zone-label { fill: var(--text-muted); font-size: 11.5px; font-weight: 500; }
+.ae-zone-label.ae-zone-alarm { fill: var(--atypical); }
+.ae-zone-label.is-hidden { display: none; }
+.ae-threshold-ctl { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.ae-threshold-ctl .ae-slider { flex: 1; min-width: 220px; }
+.ae-thr-readout { margin: 0; font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.ae-confusion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border: 1px solid var(--border);
+  border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.ae-cm { padding: var(--s3) var(--s4); border-left: 1px solid var(--border); margin-left: -1px; display: grid; gap: 2px; align-content: start; }
+.ae-cm dt { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+.ae-cm dd { margin: 0; display: grid; gap: 2px; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ae-cm dd strong { font-size: 24px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+.ae-cm-tp dd strong, .ae-cm-fp dd strong { color: var(--atypical); }
+.ae-cm-fn dd strong { color: var(--warning); }
+@media (max-width: 760px) {
+  .ae-confusion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ae-cm:nth-child(n + 3) { border-top: 1px solid var(--border); }
+}
+
+/* Sin movimiento: todo aparece ya en su estado final */
+@media (prefers-reduced-motion: reduce) {
+  .ae-st, .ae-reveal.ae-st, .ae-steps .is-filling .ae-step-bar > span, .ae-mbar { transition: none !important; }
+}

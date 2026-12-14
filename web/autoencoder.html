@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>El autoencoder · Latidos atípicos en ECG</title>
+  <meta name="description" content="Qué es un autoencoder, cómo resume un latido en 8 números y lo vuelve a dibujar, y por qué el error de esa copia delata los latidos raros.">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316213A'/%3E%3Cpath d='M3 18h7l2.5-7 4 13 3-9h9.5' fill='none' stroke='%2322D3EE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/autoencoder.css">
+  <script type="module" src="js/site/autoencoder.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Latidos atípicos en ECG, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M3 18h7l2.5-7 4 13 3-9h9.5"/></svg>
+      <span>Latidos atípicos en ECG</span>
+    </a>
+    <nav class="journey" aria-label="Recorrido del proyecto">
+      <ol>
+        <li><a href="datos.html"><span class="journey-n">1</span><span class="journey-label">Datos</span></a></li>
+        <li><a href="autoencoder.html" aria-current="page"><span class="journey-n">2</span><span class="journey-label">Autoencoder</span></a></li>
+        <li><a href="arquitectura.html"><span class="journey-n">3</span><span class="journey-label">Arquitecturas</span></a></li>
+        <li><a href="evaluacion.html"><span class="journey-n">4</span><span class="journey-label">Evaluación</span></a></li>
+        <li><a href="herramienta.html"><span class="journey-n">5</span><span class="journey-label">Herramienta</span></a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main class="page" id="contenido">
+    <section class="page-head paper">
+      <div class="page-head-inner">
+        <p class="eyebrow">Paso 2 · El autoencoder</p>
+        <h1>Qué es un autoencoder y cómo detecta latidos raros</h1>
+        <p class="lede">Es una red que aprende a resumir un latido en unos pocos números y a volver a dibujarlo a partir
+        de ellos. Como solo practicó con latidos normales, solo sabe dibujar latidos normales: cuando la copia le sale
+        mal, es probable que el latido sea raro.</p>
+      </div>
+    </section>
+
+    <div class="page-body">
+      <!-- 1 -->
+      <section class="section" aria-labelledby="s1">
+        <div class="section-head">
+          <span class="section-num">1 · La idea</span>
+          <h2 id="s1">Comprimir y reconstruir</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose">
+            <p>Imagina que tienes que dictarle un latido por teléfono a otra persona, pero solo puedes decirle
+            <strong id="ae-latent-n">8</strong> números. Tendrías que elegirlos muy bien: cuán alto es el pico R, cuán ancha
+            la onda T, a qué distancia está la P… La otra persona, con esos números y lo que sabe de cómo es un latido,
+            lo vuelve a dibujar.</p>
+            <p>Un autoencoder hace las dos partes. El <strong>encoder</strong> recibe las 256 muestras del latido y las
+            resume en el <strong>cuello</strong>, la parte más angosta de la red. El <strong>decoder</strong> recibe solo
+            esos números y dibuja una copia. Luego se mide cuánto se parece la copia al original: esa diferencia es el
+            <strong>error de reconstrucción</strong>.</p>
+            <p>Nadie le explicó a la red qué es una onda P o un QRS. Practicó con <strong id="ae-ntrain">28 893</strong>
+            latidos normales de 18 pacientes y fue ajustando sus <span id="ae-params">186 633</span> pesos, poco a poco,
+            hasta que sus copias se parecieron a los originales. Para lograrlo tuvo que descubrir por sí sola qué
+            números describen mejor un latido normal.</p>
+          </div>
+          <dl class="facts facts-2" id="ae-facts">
+            <div class="fact"><dt class="fact-label">muestras entran (0,71 s de señal)</dt><dd class="fact-value">256</dd></div>
+            <div class="fact"><dt class="fact-label">números en el cuello</dt><dd class="fact-value" data-fact="latent">8</dd></div>
+            <div class="fact"><dt class="fact-label">latidos normales para aprender</dt><dd class="fact-value" data-fact="ntrain">28 893</dd></div>
+            <div class="fact"><dt class="fact-label">pesos que se ajustaron</dt><dd class="fact-value" data-fact="params">186 633</dd></div>
+          </dl>
+        </div>
+
+        <figure class="figure ae-figure">
+          <div class="figure-frame ae-frame">
+            <div class="ae-toolbar">
+              <div class="chips" id="pipe-examples" role="group" aria-label="Latido de ejemplo"></div>
+              <button type="button" class="ae-play" id="pipe-play" aria-label="Repetir la animación">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M12 1.5v3h-3"/></svg>
+                <span>Repetir</span>
+              </button>
+            </div>
+            <ol class="ae-steps" id="pipe-steps" aria-label="Pasos de la animación"></ol>
+            <p class="ae-step-text" id="pipe-text" aria-live="polite"></p>
+            <div class="ae-pipe" id="fig-pipeline"></div>
+          </div>
+          <figcaption id="cap-pipeline">Un latido real de validación atraviesa la red. Los mapas son lo que calcula la red
+          en cada nivel; las barras, los números del cuello.</figcaption>
+        </figure>
+      </section>
+
+      <!-- 2 -->
+      <section class="section" aria-labelledby="s2">
+        <div class="section-head">
+          <span class="section-num">2 · Por qué solo con normales</span>
+          <h2 id="s2">Aprende lo normal; lo raro le sale mal</h2>
+        </div>
+        <div class="prose">
+          <p>Si el autoencoder hubiera practicado con todo tipo de latidos, aprendería a copiarlos todos y su error no
+          diría nada. Por eso se entrenó <strong>solo con latidos normales</strong> (símbolo N). Sus números del cuello
+          solo saben describir variaciones de un latido normal, así que, ante un latido distinto, el decoder dibuja el
+          latido normal que más se le parece. La copia no cuadra y el error sube.</p>
+          <p>Así se detectan arritmias sin haberle mostrado nunca una: basta con saber muy bien cómo es lo normal.</p>
+        </div>
+        <div class="ae-gallery-head">
+          <div class="chips" id="gallery-filter" role="group" aria-label="Tipo de latido"></div>
+          <ul class="legend legend-row ae-legend" aria-label="Leyenda">
+            <li><span class="key key-trace"></span>Latido real</li>
+            <li><span class="key ae-key-recon"></span>Copia del autoencoder</li>
+            <li><span class="key ae-key-gap"></span>Diferencia (roja si supera el umbral)</li>
+          </ul>
+        </div>
+        <p class="hint" id="gallery-hint">Seis latidos de validación de cada tipo, de pacientes que la red no vio al
+        entrenar, ordenados del que mejor copia al que peor.</p>
+        <div class="ae-gallery" id="gallery" aria-live="polite"></div>
+        <p class="ae-summary" id="gallery-summary"></p>
+      </section>
+
+      <!-- 3 -->
+      <section class="section" aria-labelledby="s3">
+        <div class="section-head">
+          <span class="section-num">3 · La pieza básica</span>
+          <h2 id="s3">Qué es una convolución</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose">
+            <p>El encoder no mira el latido entero de una vez: lo recorre con <strong>filtros</strong>. Un filtro es
+            una lista de <strong id="conv-k">7</strong> números (sus pesos) que se desliza por la señal. En cada posición
+            se multiplican las 7 muestras del latido por los 7 pesos y se suman. El resultado es alto donde ese trozo de
+            latido se parece a la forma del filtro, y negativo donde se parece a su opuesto.</p>
+            <p>Al recorrer todo el latido se obtiene un <strong>mapa de activación</strong>: dónde aparece esa forma. El
+            filtro avanza de a <span id="conv-stride">2</span> muestras, así que el mapa mide la mitad que el latido.</p>
+          </div>
+          <div class="prose">
+            <p>La primera capa tiene 16 filtros como estos, y la red aprendió sus pesos sola. La segunda capa aplica
+            sus filtros sobre los 16 mapas de la primera, y así cuatro veces: cada nivel combina lo del anterior y ve un
+            trozo más largo del latido. Al cuarto nivel, cada valor resume 91 muestras (253 ms), lo que dura un QRS y
+            parte de la onda T.</p>
+            <p>Los mapas de la figura de arriba son eso: lo que encuentran los filtros de cada nivel. El paso 3 muestra
+            la arquitectura capa por capa.</p>
+          </div>
+        </div>
+
+        <figure class="figure ae-figure">
+          <div class="figure-frame ae-frame">
+            <div class="ae-toolbar">
+              <div class="chips" id="conv-filters" role="group" aria-label="Filtro de la primera capa"></div>
+              <button type="button" class="ae-play" id="conv-play" aria-pressed="false">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path class="ae-icon-play" d="M5 3l8 5-8 5z"/><path class="ae-icon-pause" d="M5 3v10M11 3v10"/></svg>
+                <span>Pausa</span>
+              </button>
+            </div>
+            <div class="ae-conv" id="fig-conv"></div>
+            <label class="ae-slider">
+              <span>Mueve el filtro</span>
+              <input type="range" id="conv-pos" min="0" max="127" step="1" value="0">
+            </label>
+          </div>
+          <figcaption id="cap-conv">Un filtro real de la primera capa del modelo recorre el mismo latido normal de la
+          figura anterior.</figcaption>
+        </figure>
+      </section>
+
+      <!-- 4 -->
+      <section class="section" aria-labelledby="s4">
+        <div class="section-head">
+          <span class="section-num">4 · La decisión</span>
+          <h2 id="s4">Del error a la alarma</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose">
+            <p>El autoencoder no dice «normal» o «arritmia»: da un número, el error. Para convertirlo en una alarma hace
+            falta un <strong>umbral</strong>. Se fijó en el <strong>percentil 95</strong> del error de los latidos
+            normales de validación (D‑010): el error que solo supera 1 de cada 20 normales.</p>
+            <p>Eso significa que, por construcción, <strong>alrededor del 5 % de los latidos normales dan una falsa
+            alarma</strong>. Es el precio de detectar: con un umbral más alto habría menos falsas alarmas, pero se
+            escaparían más latidos anómalos.</p>
+          </div>
+          <div class="prose">
+            <p>Los <strong>falsos negativos</strong> son los latidos anómalos que el autoencoder copia bien. Pasa sobre
+            todo con algunos supraventriculares: su QRS es casi normal y lo que los distingue es que llegan antes de
+            tiempo, algo que la ventana de un solo latido no siempre muestra.</p>
+            <p>Mueve el umbral para ver el equilibrio entre unos y otros.</p>
+          </div>
+        </div>
+
+        <figure class="figure ae-figure">
+          <div class="figure-frame ae-frame">
+            <ul class="legend legend-row ae-legend" aria-label="Leyenda">
+              <li><span class="key ae-key-n"></span>Normales (N) sin ruido</li>
+              <li><span class="key ae-key-s"></span>Supraventriculares (S)</li>
+              <li><span class="key ae-key-v"></span>Ventriculares (V)</li>
+              <li><span class="key ae-key-o"></span>Otros anómalos (F, e)</li>
+            </ul>
+            <div class="ae-errors" id="fig-errors"></div>
+            <div class="ae-threshold-ctl">
+              <label class="ae-slider">
+                <span>Umbral</span>
+                <input type="range" id="thr-pos" step="1">
+              </label>
+              <button type="button" class="chip" id="thr-reset">Volver al percentil 95</button>
+            </div>
+            <p class="ae-thr-readout" id="thr-readout" aria-live="polite"></p>
+            <dl class="ae-confusion" id="thr-confusion"></dl>
+          </div>
+          <figcaption id="cap-errors">Error de reconstrucción de los latidos de validación, en escala logarítmica.</figcaption>
+        </figure>
+        <div class="note" id="thr-note">
+          <strong>Por qué no da exactamente 5 %.</strong>
+          <span id="thr-note-text"></span>
+        </div>
+      </section>
+
+      <nav class="pager" aria-label="Pasos anterior y siguiente">
+        <a class="prev" href="datos.html"><span class="pager-dir">← Paso 1</span><span class="pager-title">El ECG y cómo lo limpiamos</span></a>
+        <a class="next" href="arquitectura.html"><span class="pager-dir">Paso 3 →</span><span class="pager-title">Las arquitecturas</span></a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p><strong>Herramienta académica, no es un dispositivo médico.</strong> Las figuras usan solo registros de
+      entrenamiento y validación; los de prueba no se muestran.</p>
+      <p id="footer-run">Datos: MIT-BIH Arrhythmia Database (Moody y Mark, 2001), publicada en PhysioNet bajo licencia ODC-By.</p>
+    </div>
+  </footer>
+</body>
+</html>
