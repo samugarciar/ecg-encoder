@@ -58,6 +58,22 @@ def test_train_creates_run_with_clean_normals(tmp_path: Path, beats_path: Path) 
     assert meta["best_val_loss"] == min(h["val_loss"] for h in history)
 
 
+def test_checkpoints_are_saved_every_n_epochs(tmp_path: Path, beats_path: Path) -> None:
+    """Con checkpoint_every = 2 y 5 épocas, quedan los pesos de las épocas 2 y 4."""
+    config = _config("ckpt")
+    config["training"].update({"max_epochs": 5, "patience": 99, "checkpoint_every": 2})
+    run_dir = train_autoencoder(config, "test", beats_path, tmp_path / "runs", verbose=False)
+    saved = sorted(p.name for p in (run_dir / "checkpoints").glob("*.pt"))
+    assert saved == ["epoch_002.pt", "epoch_004.pt"]
+    meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta["checkpoint_every"] == 2
+
+
+def test_no_checkpoints_by_default(tmp_path: Path, beats_path: Path) -> None:
+    run_dir = train_autoencoder(_config("a"), "test", beats_path, tmp_path / "runs", verbose=False)
+    assert not (run_dir / "checkpoints").exists()
+
+
 def test_training_is_deterministic(tmp_path: Path, beats_path: Path) -> None:
     """Misma semilla y mismos datos: las mismas pérdidas época por época (regla 9)."""
     runs = tmp_path / "runs"

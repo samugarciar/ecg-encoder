@@ -2,7 +2,8 @@
 
 Uso: python -m ecg.train --config configs/train/baseline.yaml --author <autor>
 Crea runs/<AAAAMMDD-HHMM_autor_nombre>/ con config.yaml, model.pt (pesos de la mejor época),
-history.json (pérdidas por época) y meta.json (procedencia y resumen).
+history.json (pérdidas por época) y meta.json (procedencia y resumen). Si el YAML trae
+`training.checkpoint_every: N`, guarda además los pesos de cada N épocas en checkpoints/.
 """
 
 from __future__ import annotations
@@ -105,6 +106,7 @@ def train_autoencoder(
     optimizer = torch.optim.Adam(model.parameters(), lr=train_cfg["learning_rate"])
     generator = torch.Generator().manual_seed(config["seed"])
     batch_size = train_cfg["batch_size"]
+    checkpoint_every = train_cfg.get("checkpoint_every")  # opcional: pesos cada N épocas
     if verbose:
         print(f"{run_dir.name}: {len(x_train):,} latidos de entrenamiento, "
               f"{len(x_val):,} de validación, {count_parameters(model):,} parámetros, {device}")
@@ -131,6 +133,11 @@ def train_autoencoder(
             torch.save(model.state_dict(), run_dir / "model.pt")
         else:
             waited += 1
+        if checkpoint_every and epoch % checkpoint_every == 0:
+            # Solo para diagnosticar cómo cambia la detección al entrenar más; no elige épocas
+            # (D-021 sigue igual: el modelo del run es el de la mejor época de val)
+            (run_dir / "checkpoints").mkdir(exist_ok=True)
+            torch.save(model.state_dict(), run_dir / "checkpoints" / f"epoch_{epoch:03d}.pt")
         history.append({"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss,
                         "seconds": round(time.time() - epoch_start, 2)})
         (run_dir / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
@@ -157,6 +164,7 @@ def train_autoencoder(
         "best_epoch": best_epoch,
         "best_val_loss": best_loss,
         "stopped_early": len(history) < train_cfg["max_epochs"],
+        "checkpoint_every": checkpoint_every,
         "seconds": round(time.time() - started, 1),
     }
     (run_dir / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
