@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Los datos · Latidos atípicos en ECG</title>
+  <meta name="description" content="Qué registra un electrocardiograma, cómo se lee un latido y cómo pasamos de las grabaciones crudas de MIT-BIH a 100 694 latidos limpios.">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316213A'/%3E%3Cpath d='M3 18h7l2.5-7 4 13 3-9h9.5' fill='none' stroke='%2322D3EE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <script type="module" src="js/site/datos.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Latidos atípicos en ECG, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M3 18h7l2.5-7 4 13 3-9h9.5"/></svg>
+      <span>Latidos atípicos en ECG</span>
+    </a>
+    <nav class="journey" aria-label="Recorrido del proyecto">
+      <ol>
+        <li><a href="datos.html" aria-current="page"><span class="journey-n">1</span><span class="journey-label">Datos</span></a></li>
+        <li><a href="autoencoder.html"><span class="journey-n">2</span><span class="journey-label">Autoencoder</span></a></li>
+        <li><a href="arquitectura.html"><span class="journey-n">3</span><span class="journey-label">Arquitecturas</span></a></li>
+        <li><a href="evaluacion.html"><span class="journey-n">4</span><span class="journey-label">Evaluación</span></a></li>
+        <li><a href="herramienta.html"><span class="journey-n">5</span><span class="journey-label">Herramienta</span></a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main class="page" id="contenido">
+    <section class="page-head paper">
+      <div class="page-head-inner">
+        <p class="eyebrow">Paso 1 · Los datos</p>
+        <h1>El ECG y cómo lo limpiamos</h1>
+        <p class="lede">Antes de entrenar una red hay que entender qué mide la señal, cómo la lee un médico y qué
+        hubo que hacer para pasar de 48 grabaciones crudas a 100 694 latidos comparables entre sí.</p>
+      </div>
+    </section>
+
+    <div class="page-body">
+      <!-- 1 -->
+      <section class="section" aria-labelledby="s1">
+        <div class="section-head">
+          <span class="section-num">1 · La señal</span>
+          <h2 id="s1">Qué mide un electrocardiograma</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose">
+            <p>Cada latido empieza con un impulso eléctrico. Lo produce el <strong>nódulo sinusal</strong>, el
+            marcapasos natural del corazón, en la aurícula derecha. El impulso recorre las dos aurículas, se
+            detiene un instante en el <strong>nódulo auriculoventricular</strong> y baja por el haz de His y sus dos
+            ramas, derecha e izquierda, hasta los ventrículos, que se contraen.</p>
+            <p>Esa onda eléctrica produce pequeñas diferencias de voltaje en la piel. El electrocardiograma las
+            registra entre pares de electrodos: cada par, o <strong>derivación</strong>, mira el corazón desde un
+            ángulo distinto. Este proyecto usa solo la derivación <strong>MLII</strong>, una versión modificada de la
+            derivación II (del brazo derecho hacia la pierna izquierda), que es donde el latido suele verse más
+            claro y la única que tienen los 44 registros usados (decisión D‑004).</p>
+          </div>
+          <figure class="figure">
+            <div class="figure-frame">
+              <svg class="conduction" viewBox="0 0 360 300" role="img" aria-label="Esquema del sistema de conducción: el impulso nace en el nódulo sinusal, recorre las aurículas, pasa por el nódulo auriculoventricular y baja por las ramas hasta los ventrículos.">
+                <path class="heart" d="M180 280C110 232 40 182 40 110 40 62 76 30 118 30c28 0 50 14 62 36 12-22 34-36 62-36 42 0 78 32 78 80 0 72-70 122-140 170Z"/>
+                <path class="septum" d="M180 120V250"/>
+                <path class="pathway" pathLength="1" d="M112 74 L150 104 L180 120 L180 200 M180 150 L130 210 M180 150 L232 210"/>
+                <circle class="node" cx="112" cy="74" r="8"/>
+                <circle class="node" cx="180" cy="120" r="7"/>
+                <text class="dlabel" x="104" y="56" text-anchor="end">Nódulo sinusal</text>
+                <text class="dlabel" x="194" y="116">Nódulo AV</text>
+                <text class="dlabel" x="194" y="168">Haz de His</text>
+                <text class="dlabel" x="96" y="230" text-anchor="middle">Rama derecha</text>
+                <text class="dlabel" x="262" y="230" text-anchor="middle">Rama izquierda</text>
+                <text class="dlabel subtle" x="70" y="140" text-anchor="middle">Aurículas</text>
+                <text class="dlabel subtle" x="180" y="268" text-anchor="middle">Ventrículos</text>
+              </svg>
+            </div>
+            <figcaption>Esquema simplificado del recorrido del impulso, visto de frente: la derecha del paciente queda a
+            la izquierda del dibujo.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="section" aria-labelledby="s2">
+        <div class="section-head">
+          <span class="section-num">2 · La lectura</span>
+          <h2 id="s2">Cómo se lee un latido</h2>
+          <p class="hint">Pasa el cursor o toca cada parte para verla en el latido.</p>
+        </div>
+        <div class="two-col reading">
+          <figure class="figure">
+            <div class="figure-frame" id="fig-beat"></div>
+            <figcaption id="cap-beat">Forma típica de un latido normal del registro 101 (mediana de sus latidos N,
+            ya filtrados), sobre papel de ECG.</figcaption>
+          </figure>
+          <ul class="wave-list" id="wave-list">
+            <li data-wave="P"><strong>Onda P</strong><span>Las aurículas se activan (se despolarizan).</span></li>
+            <li data-wave="PR"><strong>Intervalo PR</strong><span>Lo que tarda el impulso en llegar a los ventrículos,
+            incluida la pausa del nódulo AV. Lo normal: entre 120 y 200 ms.</span></li>
+            <li data-wave="QRS"><strong>Complejo QRS</strong><span>Los ventrículos se activan. Es alto y rápido porque son
+            grandes y el impulso viaja por un sistema de conducción veloz. Lo normal: menos de 120 ms.</span></li>
+            <li data-wave="ST"><strong>Segmento ST</strong><span>Los ventrículos ya se activaron por completo. Se
+            examina en busca de isquemia.</span></li>
+            <li data-wave="T"><strong>Onda T</strong><span>Los ventrículos se recuperan (se repolarizan) para el
+            siguiente latido.</span></li>
+          </ul>
+        </div>
+        <div class="prose">
+          <p>El papel del ECG es una regla. A la velocidad estándar, cada cuadro chico mide <strong>0,04 s</strong> de
+          ancho y <strong>0,1 mV</strong> de alto, y cada cuadro grande, <strong>0,2 s</strong> y <strong>0,5 mV</strong>.
+          Así, la distancia entre dos picos R (el <strong>intervalo RR</strong>) da la frecuencia cardíaca:
+          60 / RR, en latidos por minuto.</p>
+        </div>
+        <figure class="figure">
+          <div class="figure-frame" id="fig-strip"></div>
+          <figcaption id="cap-strip">Diez segundos del registro 101, filtrados. Cada marca es un pico R anotado por los
+          cardiólogos.</figcaption>
+        </figure>
+      </section>
+
+      <!-- 3 -->
+      <section class="section" aria-labelledby="s3">
+        <div class="section-head">
+          <span class="section-num">3 · La base de datos</span>
+          <h2 id="s3">MIT-BIH Arrhythmia Database</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose">
+            <p>Es la referencia clásica para estudiar arritmias: 48 grabaciones de media hora de 47 pacientes del
+            laboratorio de arritmias del Beth Israel Hospital de Boston, registradas entre 1975 y 1979. Cada una tiene
+            dos derivaciones muestreadas <strong>360 veces por segundo</strong>.</p>
+            <p>Lo que la hace valiosa es que <strong>cada latido está anotado a mano</strong>: dos o más cardiólogos
+            marcaron dónde está su pico R y qué tipo de latido es, y resolvieron sus desacuerdos. Esas anotaciones son la
+            respuesta correcta con la que se mide el modelo.</p>
+            <p>Se dejan fuera los 4 registros de pacientes con <strong>marcapasos</strong> (102, 104, 107 y 217): las
+            espigas del aparato deforman la señal, como recomienda la norma AAMI EC57 (D‑002).</p>
+          </div>
+          <dl class="facts facts-2">
+            <div class="fact"><dt class="fact-label">grabaciones, de 47 pacientes</dt><dd class="fact-value">48</dd></div>
+            <div class="fact"><dt class="fact-label">minutos cada una</dt><dd class="fact-value">30</dd></div>
+            <div class="fact"><dt class="fact-label">muestras por segundo</dt><dd class="fact-value">360</dd></div>
+            <div class="fact"><dt class="fact-label">registros usados (sin marcapasos)</dt><dd class="fact-value">44</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="section" aria-labelledby="s4">
+        <div class="section-head">
+          <span class="section-num">4 · Los tipos de latido</span>
+          <h2 id="s4">Lo que anotaron los cardiólogos</h2>
+          <p class="hint">Forma típica de cada tipo en los registros de entrenamiento y validación: la línea es la
+          mediana y la franja va del percentil 10 al 90. Todos están en la misma escala.</p>
+        </div>
+        <div class="chips" id="type-filter" role="group" aria-label="Filtrar por clase AAMI"></div>
+        <div class="types" id="types"></div>
+        <div class="note">
+          <strong>Normal para este proyecto es solo el símbolo N.</strong>
+          <span>La norma AAMI agrupa los latidos en cinco clases para comparar estudios: N (normales y de conducción
+          alterada: N, L, R, e, j), S (supraventriculares), V (ventriculares), F (fusión) y Q (no clasificables). El
+          autoencoder aprende solo con N; un bloqueo de rama (L o R) cuenta como anómalo, porque su forma es distinta
+          (D‑005).</span>
+        </div>
+      </section>
+
+      <!-- 5 -->
+      <section class="section" aria-labelledby="s5">
+        <div class="section-head">
+          <span class="section-num">5 · La limpieza</span>
+          <h2 id="s5">De la grabación cruda al latido listo</h2>
+          <p class="hint">Cinco pasos, en este orden, para que todos los latidos sean comparables.</p>
+        </div>
+
+        <ol class="steps-list">
+          <li>
+            <div class="step-text">
+              <h3>De números a milivoltios</h3>
+              <p>La grabación guarda enteros del conversor analógico-digital. El cero eléctrico es 1024 y cada
+              milivoltio son 200 unidades: <code>mV = (x − 1024) / 200</code>.</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-text">
+              <h3>Filtrar entre 0,5 y 40 Hz</h3>
+              <p>La respiración y el movimiento hacen subir y bajar la línea base (frecuencias muy bajas); la red
+              eléctrica y los músculos agregan ruido rápido. Un filtro Butterworth de orden 3 conserva la banda de 0,5 a
+              40 Hz y, al aplicarse hacia adelante y hacia atrás, no corre las ondas (D‑007).</p>
+            </div>
+            <figure class="figure">
+              <div class="figure-frame" id="fig-filter"></div>
+              <figcaption>Registro 108, minuto 20: la línea base cae y sube varios milivoltios en segundos. En gris, la señal cruda;
+              en azul, filtrada. El salto más brusco deja un residuo: por eso además se marcan los tramos ruidosos.</figcaption>
+            </figure>
+          </li>
+          <li>
+            <div class="step-text">
+              <h3>Recortar cada latido</h3>
+              <p>Alrededor de cada pico R anotado se toma una ventana de 256 muestras: <strong>250 ms antes y 461 ms
+              después</strong>, para que entren la onda P y la onda T. Cuando los latidos están muy juntos, las ventanas se
+              solapan; cada latido conserva la suya completa (D‑006).</p>
+            </div>
+            <figure class="figure">
+              <div class="figure-frame" id="fig-windows"></div>
+              <figcaption>Registro 119, en bigeminismo: cada latido normal (N) va seguido de uno ventricular (V). Las
+              franjas son las ventanas recortadas.</figcaption>
+            </figure>
+          </li>
+          <li>
+            <div class="step-text">
+              <h3>Descartar lo que no es un latido</h3>
+              <p>Se quedan solo los 15 símbolos de latido; se descartan las marcas de ritmo, ruido, comentarios y
+              artefactos (D‑014), y los 39 latidos cuya ventana se sale de la grabación. Los latidos de tramos marcados
+              como ruidosos se conservan pero no se usan para entrenar (D‑016, D‑020).</p>
+            </div>
+          </li>
+          <li>
+            <div class="step-text">
+              <h3>Normalizar cada latido</h3>
+              <p>La amplitud depende del paciente y de los electrodos, no de si el latido es normal. A cada latido se le
+              resta su media y se divide por su desviación (z-score), para que el modelo compare formas (D‑008).</p>
+            </div>
+            <figure class="figure">
+              <div class="figure-frame" id="fig-zscore"></div>
+              <figcaption>Un latido normal de tres pacientes de entrenamiento, el de menor, el del medio y el de mayor
+              amplitud. Antes, en milivoltios; después, normalizados.</figcaption>
+            </figure>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 6 -->
+      <section class="section" aria-labelledby="s6">
+        <div class="section-head">
+          <span class="section-num">6 · La separación</span>
+          <h2 id="s6">Pacientes distintos para entrenar y para evaluar</h2>
+        </div>
+        <div class="prose">
+          <p>La forma del latido es muy personal. Si latidos del mismo paciente quedaran en entrenamiento y en
+          evaluación, el modelo los reconocería en vez de generalizar, y los resultados se inflarían. Por eso la
+          separación es <strong>por paciente</strong>, con la partición estándar de de Chazal (2004): 18 registros para
+          entrenar, 4 para validar (elegir el umbral) y 22 para la prueba final, que no se mira hasta el final (D‑003, D‑012).</p>
+        </div>
+        <div class="split-map" id="split-map"></div>
+        <div class="note">
+          <strong>Una excepción conocida.</strong>
+          <span>Los registros 201 (entrenamiento) y 202 (prueba) son del mismo paciente. Se mantuvo la partición tal cual
+          para poder comparar con otros trabajos, y queda como limitación (D‑013).</span>
+        </div>
+      </section>
+
+      <!-- 7 -->
+      <section class="section" aria-labelledby="s7">
+        <div class="section-head">
+          <span class="section-num">7 · El resultado</span>
+          <h2 id="s7">De 112 647 anotaciones a 28 893 latidos para aprender</h2>
+        </div>
+        <div class="funnel" id="funnel"></div>
+      </section>
+
+      <nav class="pager" aria-label="Siguiente paso">
+        <a class="prev" href="./"><span class="pager-dir">← Inicio</span><span class="pager-title">El recorrido</span></a>
+        <a class="next" href="autoencoder.html"><span class="pager-dir">Paso 2 →</span><span class="pager-title">Qué es un autoencoder</span></a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p><strong>Herramienta académica, no es un dispositivo médico.</strong> Las figuras usan solo registros de
+      entrenamiento y validación; los de prueba no se muestran.</p>
+      <p>Datos: MIT-BIH Arrhythmia Database (Moody y Mark, 2001), publicada en PhysioNet bajo licencia ODC-By.</p>
+    </div>
+  </footer>
+</body>
+</html>
