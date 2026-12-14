@@ -1,0 +1,24 @@
+# Comparación del tamaño del cuello de botella (32, 16 y 8) en igualdad de condiciones:
+# mismo equipo, misma semilla, mismos datos y mismo protocolo (D-020, D-021); solo cambia
+# latent_dim. Guarda los pesos cada 10 épocas para ver cómo cambia la detección al entrenar más.
+name: cuello16_mps
+seed: 42
+device: mps  # GPU de Apple: más rápida que la CPU; no es reproducible bit a bit entre corridas
+
+data:
+  exclude_noisy: true  # D-020
+  normalization: zscore  # D-008
+
+model:
+  input_length: 256
+  channels: [16, 32, 64, 128]
+  kernel_size: 7
+  latent_dim: 16  # lo único que cambia entre los tres runs
+
+training:
+  batch_size: 256
+  learning_rate: 0.001
+  max_epochs: 100
+  patience: 10  # D-021
+  min_delta: 0.0
+  checkpoint_every: 10  # solo diagnóstico: no elige la época del modelo final
