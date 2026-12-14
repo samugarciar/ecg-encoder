@@ -171,3 +171,15 @@ Este documento registra las decisiones metodológicas y técnicas tomadas en el 
 - **Por qué**: PyTorch no cabe en una función de Vercel (unos 250 MB). El ONNX pesa 1,2 MB. Además, la señal del paciente nunca sale de su equipo. Las pruebas comparan el JavaScript con scipy y numpy, y el ONNX con PyTorch, para que la interfaz decida igual que el pipeline evaluado.
 - **Limitación**: El detector de R no se ha medido contra MIT-BIH (`scripts/validate_r_detector.py`, solo DS1). La interfaz muestra métricas de val, no de test. Mientras no se exporte un run real, se publica un modelo de demostración entrenado con latidos sintéticos (`configs/train/demo_web.yaml`), y la página lo advierte.
 - **Alternativas descartadas**: Una función de Vercel con PyTorch (excede el tamaño) o con la inferencia reescrita en numpy (los datos del paciente viajarían al servidor y habría que mantener dos implementaciones del modelo). Next.js (agrega build y dependencias npm sin que la interfaz lo necesite).
+
+---
+
+### D-024: El cuello de botella del modelo final es de 8 valores
+- **Decisión** (13 dic 2026): El modelo final usa la arquitectura de D-022 con un cuello de 8 valores en vez de 32 (`configs/train/cuello8_mps.yaml`, 186 633 parámetros). El run de referencia es `20261213-1923_samugarciar_cuello8_mps`, y es el que se exporta a la web. El resto de D-022 no cambia.
+- **Por qué**: Se entrenaron cuatro cuellos (32, 16, 8 y 4) en igualdad de condiciones: mismo equipo (MPS), semilla, datos y protocolo (D-020, D-021). La evidencia está en `notebooks/evaluacion_modelos.ipynb`; todas las cifras son de val.
+  - El de 8 es el mejor en detección: AUC-ROC 0,920, AUC-PR 0,777 y sensibilidad 0,770 (V 0,80, S 0,75) con especificidad 0,95. El de 32 queda en 0,903, 0,693 y 0,550.
+  - Generaliza mejor a pacientes nuevos: separa los anómalos casi igual en val que en train (17,1 contra 17,7 veces el error de los normales) y su peor paciente de val tiene AUC 0,906, contra 0,856 con 32.
+  - No sobre-generaliza: su detección es estable en todas las épocas guardadas. Con 32 y 16, entrenar más enseña al modelo a reconstruir también lo anómalo, y la sensibilidad baja (con 32, de 0,68 en la época 10 a 0,55 en la época que elige D-021).
+  - Reproduce un resultado independiente: el run `20261112-1216_jose_latente8_mps`, con la misma configuración, obtuvo AUC-ROC 0,925 y sensibilidad 0,770.
+- **Limitación**: Val son 4 pacientes y la AUC varía ±0,02 entre épocas de un mismo run; las cifras para el informe salen de test, con la evaluación final. MPS no es reproducible bit a bit. Ningún cuello detecta los escapes auriculares (`e`) ni las fusiones (F), que por su forma se parecen a un latido normal. Con 32 y 16, la época que elige D-021 no es la que mejor detecta; D-021 se mantiene porque elegir por la AUC de val usaría sus anomalías.
+- **Alternativas descartadas**: Cuello de 32 (D-022): detecta menos y empeora al entrenar más. Cuello de 16: empata con 32 dentro del ruido entre épocas. Cuello de 4: AUC-ROC 0,893; reconstruye mal a los normales de pacientes nuevos (4,2 veces el error de train, contra 3,2 con 8) y su peor paciente baja a 0,774.
