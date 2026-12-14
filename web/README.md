@@ -1,19 +1,30 @@
-# Interfaz web para médicos
+# Sitio web del proyecto
 
-Página estática que analiza un ECG en el navegador con el autoencoder del proyecto y señala los
-latidos que el modelo reconstruye mal (**atípicos**) para que un profesional los revise. Se
-despliega en Vercel sin servidor: la señal del paciente no sale de su computador.
+Sitio estático en Vercel, sin servidor, organizado como un recorrido (`index.html` es la portada):
 
-> **Estado actual: funciona de punta a punta, pero con un modelo de DEMOSTRACIÓN** entrenado con
-> latidos sintéticos. La página lo avisa con una franja roja. Para conectar el modelo real, ver
-> [Conectar el modelo real](#conectar-el-modelo-real).
+1. `datos.html`: qué mide un ECG, cómo se lee un latido, MIT-BIH y la limpieza de los datos.
+2. `autoencoder.html`: qué es un autoencoder y cómo detecta latidos raros.
+3. `arquitectura.html`: la red y la comparación de los cuellos 32, 16, 8 y 4.
+4. `evaluacion.html`: métricas y sobreajuste.
+5. `herramienta.html`: la herramienta para médicos. Analiza un ECG en el navegador con el
+   autoencoder del proyecto y señala los latidos que el modelo reconstruye mal (**atípicos**) para
+   que un profesional los revise. La señal del paciente no sale de su computador.
+
+> **Modelo publicado:** el run `20261213-1923_samugarciar_cuello8_mps`, el cuello de 8 elegido en
+> D-024 (AUC-ROC 0,920 y sensibilidad 77 % en val). La herramienta muestra su ficha (arquitectura,
+> entrenamiento, umbral y métricas) leída de `model/model.json`.
 
 Prueba rápida en local:
 
 ```bash
 python scripts/serve_web.py          # http://localhost:8000
-# http://localhost:8000/?ejemplo     abre la página con el ECG sintético ya analizado
+# http://localhost:8000/herramienta.html?ejemplo   abre la herramienta con el ECG de ejemplo analizado
 ```
+
+Las páginas del recorrido leen su contenido de `content/*.json`, que generan
+`scripts/build_web_content.py` (datos), `scripts/build_web_autoencoder.py` y
+`scripts/build_web_arquitectura.py` a partir de C1, los runs y `results/`. Solo usan registros
+de train y val.
 
 ---
 
@@ -23,7 +34,7 @@ Antes de construir la página se definieron estas preguntas:
 
 | Pregunta | Qué se hizo |
 | :--- | :--- |
-| ¿De dónde salen los pesos del modelo? | El repositorio no tiene ningún `model.pt` (el del run de Andrés está solo en su computador). Se entrenó un **modelo de demostración** con latidos sintéticos para que la página funcione, marcado como tal en la interfaz. El modelo real se conecta con un comando (ver [Conectar el modelo real](#conectar-el-modelo-real)). |
+| ¿De dónde salen los pesos del modelo? | El repositorio no tiene ningún `model.pt` (el del run de Andrés está solo en su computador). Se entrenó un **modelo de demostración** con latidos sintéticos para que la página funcione, marcado como tal en la interfaz. El modelo real se conecta con un comando (ver [Cambiar el modelo publicado](#cambiar-el-modelo-publicado)). |
 | ¿Qué archivo sube el médico y cómo se ubican los latidos? | Se acepta un CSV flexible (formato MIT-BIH o una columna en mV/µV, cualquier frecuencia). Si se cargan anotaciones se usan sus picos R; si no, un **detector automático**, con una advertencia de que no está validado. |
 | ¿Qué arquitectura usar en Vercel? | El modelo se exporta a **ONNX** y corre en el navegador con onnxruntime-web. PyTorch no cabe en Vercel, y así el ECG del paciente nunca sale de su computador (D-023). |
 | ¿Instalar Python 3.11 para verificar? | Se instaló Python 3.11, se creó el `.venv` y se corrieron `pytest` y `ruff`. |
@@ -35,7 +46,8 @@ Antes de construir la página se definieron estas preguntas:
 
 | Archivo | Qué hace |
 | :--- | :--- |
-| `index.html`, `styles.css` | La página: carga del archivo, resultados y “Cómo funciona y qué tener en cuenta”. Modo claro y oscuro, versión móvil e impresión. |
+| `herramienta.html`, `styles.css` | La herramienta (antes `index.html`): carga del archivo, resultados, ficha del modelo y “Cómo funciona y qué tener en cuenta”. Modo claro y oscuro, versión móvil e impresión. |
+| `index.html`, `datos.html`, `css/site.css`, `js/site/` | La portada y las páginas del recorrido, con sus gráficos SVG (`js/site/plot.js`). |
 | `js/dsp.js` | Procesamiento de señal, sin DOM: lectura del CSV y de las anotaciones, conversión a mV, remuestreo, filtro `sosfiltfilt`, detector de picos R, ventanas, z-score y MSE. |
 | `js/analysis.js` | Encadena todo: de la señal cruda al error de reconstrucción y la decisión por latido. |
 | `js/model.js` | Carga `model/` y corre el ONNX con onnxruntime-web 1.20.1 (WebAssembly, desde el CDN de jsDelivr). |
@@ -43,7 +55,8 @@ Antes de construir la página se definieron estas preguntas:
 | `model/model.onnx` | El autoencoder exportado (unos 1,2 MB). |
 | `model/model.json` | Run, umbral, normalización y métricas de validación que se muestran al médico. |
 | `model/preprocessing.json` | fs, conversión A/D, ventana y coeficientes del filtro, **generados desde `src/ecg/config.py`** (D-015). |
-| `samples/` | ECG continuo **sintético** de 60 s con sus anotaciones, para el botón de ejemplo. |
+| `samples/` | Un minuto real del registro 223 de MIT-BIH (paciente de validación, que el modelo no vio al entrenar) con sus anotaciones, para el botón de ejemplo. Lo recorta `scripts/make_example_ecg.py`. |
+| `js/site/model-card.js` | La ficha del modelo de la herramienta: dibuja el reloj de arena y llena los datos desde `model/model.json`. |
 | `fonts/` | Inter (licencia OFL, en `fonts/OFL.txt`), descargada de Google Fonts y alojada en el sitio para no enviarle a Google la IP del médico. |
 | `vercel.json`, `.vercelignore` | Despliegue estático y cabeceras de seguridad (CSP que solo permite el CDN de onnxruntime). El README no se publica. |
 
@@ -121,7 +134,8 @@ Antes de construir la página se definieron estas preguntas:
 | Archivo | Qué hace |
 | :--- | :--- |
 | `scripts/export_web_model.py` | `--run runs/<run_id>` exporta un run real a `web/model/`; `--demo` entrena y exporta el modelo de demostración. Toma el umbral de `results/<run_id>__val.json` (C3) o de `scores_val.npz`. Nunca usa test. |
-| `scripts/make_demo_ecg.py` | Genera `web/samples/` con las formas de latido de `make_mock_beats.py`. |
+| `scripts/make_example_ecg.py` | Recorta un minuto de un registro de validación (por defecto, el minuto 29 del 223) a `web/samples/`. Rechaza cualquier registro que no sea de val. |
+| `scripts/make_demo_ecg.py` | Genera un ECG sintético; lo usan las pruebas del procesamiento de señal (`tests/test_web_dsp.py`). |
 | `scripts/serve_web.py` | Servidor local con los mismos tipos MIME y cabeceras que Vercel. |
 | `scripts/validate_r_detector.py` | Mide el detector de picos R contra las anotaciones de MIT-BIH (solo DS1). |
 | `configs/train/demo_web.yaml` | Hiperparámetros del modelo de demostración (misma arquitectura que el baseline). |
@@ -149,24 +163,22 @@ Dependencia nueva: `onnx==1.17.0` en `requirements.txt` (aprobada), para verific
 
 ---
 
-## Conectar el modelo real
+## Cambiar el modelo publicado
 
-El repositorio no tiene pesos entrenados: `runs/` no se sube a git (regla 2). El único run
-reportado, `20261104-0252_andres_baseline_gpu` (AUC-ROC 0,887 y sensibilidad 56 % en val), está en el
-computador de Andrés. Para conectarlo:
+El modelo publicado es el cuello de 8 (D-024), exportado el 13 de diciembre de 2026. `runs/` no se
+sube a git (regla 2), así que para exportar otro run hay que tener su carpeta en `runs/`:
 
-1. Copiar `runs/20261104-0252_andres_baseline_gpu/` completo (`config.yaml`, `model.pt`,
-   `meta.json`) a `runs/` en la máquina donde se va a exportar.
-2. Exportar. El umbral se lee de `results/20261104-0252_andres_baseline_gpu__val.json`, que ya está
-   en el repositorio:
+1. Tener `runs/<run_id>/` completo (`config.yaml`, `model.pt`, `meta.json`) y su
+   `results/<run_id>__val.json`, de donde sale el umbral.
+2. Exportar:
    ```bash
-   python -m scripts.export_web_model --run runs/20261104-0252_andres_baseline_gpu
+   python -m scripts.export_web_model --run runs/<run_id>
    ```
-3. `pytest -q` (revisa que `web/model/` sea coherente) y hacer commit de `web/model/`. La franja de
-   demostración desaparece sola, porque `model.json` queda con `"is_demo": false`.
+3. `pytest -q` (revisa que `web/model/` sea coherente) y hacer commit de `web/model/`. La ficha del
+   modelo y las métricas de la herramienta se actualizan solas desde `model.json`.
 
-El `model.pt` no se sube a git: solo se publica `model.onnx`. Para volver al modelo de
-demostración: `python -m scripts.export_web_model --demo`.
+El `model.pt` no se sube a git: solo se publica `model.onnx`. `--demo` entrena y exporta el modelo
+de demostración con latidos sintéticos (la página lo avisa con una franja roja).
 
 ## Desplegar en Vercel
 
@@ -181,7 +193,7 @@ una función de Vercel (límite de unos 250 MB), por eso la inferencia corre en 
 
 Con la CLI, desde `web/`: `npx vercel` para una vista previa y `npx vercel --prod` para producción.
 
-Al terminar, revisar que `https://<proyecto>.vercel.app/?ejemplo` muestre el análisis del ECG de
+Al terminar, revisar que `https://<proyecto>.vercel.app/herramienta.html?ejemplo` muestre el análisis del ECG de
 ejemplo.
 
 ---
@@ -189,8 +201,7 @@ ejemplo.
 ## Qué falta por hacer
 
 **Antes de mostrárselo a médicos**
-- [ ] **Conectar el modelo real** (sección anterior). Mientras tanto, la página muestra un modelo
-      de demostración sin valor clínico.
+- [x] **Conectar el modelo real:** el cuello de 8 de D-024, desde el 13 de diciembre de 2026.
 - [ ] **Validar el detector de picos R con MIT-BIH:** `python -m scripts.validate_r_detector`
       (requiere `data/raw/` y Node). Solo se probó con el ECG sintético. Lo esperable en la
       literatura es Se y +P por encima de 99 %. Si da menos, ajustarlo o pedir siempre anotaciones.
@@ -215,8 +226,8 @@ ejemplo.
 
 - Por construcción, cerca de 1 de cada 20 latidos normales queda por encima del umbral (el umbral
   es el percentil 95 de los N de val, D-010).
-- La sensibilidad en val es del 56 %: muchos latidos anómalos no se marcan, y un resultado sin
-  atípicos no descarta una arritmia.
+- La sensibilidad en val es del 77 %: cerca de 1 de cada 4 latidos anómalos no se marca, y un
+  resultado sin atípicos no descarta una arritmia.
 - “Atípico” no es un diagnóstico. El modelo no distingue tipos de arritmia, ni evalúa ritmo,
   intervalos o el segmento ST.
 - Solo se entrenó con MLII a 360 Hz y 18 registros de MIT-BIH.

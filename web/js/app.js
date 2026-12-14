@@ -12,8 +12,10 @@ import {
 import { loadModel } from "./model.js";
 
 const $ = (id) => document.getElementById(id);
-const SAMPLE = { csv: "samples/ecg_sintetico.csv", ann: "samples/ecg_sintetico_annotations.txt",
-  name: "ecg_sintetico.csv (sintético)" };
+// Un minuto real de un paciente de validación (scripts/make_example_ecg.py): el modelo no
+// entrenó con él y nunca se publica un registro de test (regla 4)
+const SAMPLE = { csv: "samples/mitbih_223_min29.csv", ann: "samples/mitbih_223_min29_annotations.txt",
+  name: "MIT-BIH 223, minuto 29 (validación)", annName: "mitbih_223_min29_annotations.txt" };
 
 const state = {
   model: null,
@@ -719,7 +721,7 @@ async function runSample() {
     }));
     clearAnnotations();
     await loadSignalText(csv, SAMPLE.name);
-    await loadAnnotationText(ann, "ecg_sintetico_annotations.txt");
+    await loadAnnotationText(ann, SAMPLE.annName);
     await analyze();
   } catch (err) {
     setStatus(err.message, true);

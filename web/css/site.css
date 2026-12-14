@@ -340,3 +340,24 @@
   .funnel-label { grid-column: 2; }
 }
 .facts-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---------- Ficha del modelo (herramienta.html, js/site/model-card.js) ---------- */
+.mc-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.mc-figure { margin: 0; display: grid; gap: var(--s2); }
+.mc-figure svg { display: block; width: 100%; height: auto; }
+.mc-figure figcaption { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+.mc-enc { fill: color-mix(in srgb, var(--accent) 70%, transparent); }
+.mc-dec { fill: color-mix(in srgb, var(--reconstruction) 70%, transparent); }
+.mc-latent { fill: var(--warning); }
+.mc-label { fill: var(--text-muted); font: 500 10.5px var(--font); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.mc-label-strong { fill: var(--warning); font-weight: 700; }
+.mc-part { fill: var(--text); font: 600 12px var(--font); text-anchor: middle; }
+.mc-facts { margin: 0; display: grid; gap: var(--s2); }
+.mc-facts div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s3); padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--border); }
+.mc-facts div:last-child { border-bottom: 0; }
+.mc-facts dt { color: var(--text-muted); font-size: 13px; }
+.mc-facts dd { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mc-facts code { font-size: 12px; word-break: break-all; }
+.sample-note { margin-top: var(--s2); font-size: 12.5px; }
+@media (max-width: 900px) { .mc-grid { grid-template-columns: minmax(0, 1fr); } }

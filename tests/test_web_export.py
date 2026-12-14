@@ -67,6 +67,8 @@ def test_export_run_uses_val_threshold(tmp_path: Path) -> None:
     assert card["threshold"]["value"] == pytest.approx(fit_threshold(val, 95.0))
     assert card["threshold"]["fitted_on"] == "val"
     assert card["normalization"] == "zscore"
+    assert card["architecture"]["parameters"] > 0 and card["architecture"]["latent_dim"] > 0
+    assert card["training"]["n_train"] > 0
     assert (out / "model.onnx").exists() and (out / "preprocessing.json").exists()
 
 

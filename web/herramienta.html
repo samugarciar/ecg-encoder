@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="css/site.css">
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/site/model-card.js"></script>
 </head>
 <body class="page-tool">
   <a class="skip" href="#signal-file">Saltar a cargar el registro</a>
@@ -126,6 +127,8 @@
               </ul>
             </details>
             <button type="button" class="link-btn" id="sample-btn">Usar el ECG de ejemplo</button>
+            <p class="hint sample-note">Un minuto real del registro 223 de MIT-BIH, de un paciente de
+            validación con el que el modelo no entrenó, con sus anotaciones de cardiólogos.</p>
           </div>
           <p class="privacy">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
@@ -298,7 +301,34 @@
         </section>
       </section>
 
-      <!-- 7. Cómo funciona -->
+      <!-- 7. Ficha del modelo (js/site/model-card.js la llena con model/model.json) -->
+      <section class="card model-card" id="model-card" aria-labelledby="model-card-title">
+        <header class="card-head">
+          <h2 id="model-card-title">El modelo que analiza el ECG</h2>
+          <p class="hint">Un autoencoder convolucional entrenado solo con latidos normales. Su cuello de botella
+          se eligió entre cuatro tamaños (D-024): <a href="arquitectura.html">ver la arquitectura</a> y
+          <a href="evaluacion.html">cómo se evaluó</a>.</p>
+        </header>
+        <div class="mc-grid">
+          <figure class="mc-figure">
+            <div id="mc-figure"></div>
+            <figcaption>Forma de los datos en cada capa (canales × muestras). El encoder resume cada latido en
+            unos pocos números, el cuello, y el decoder lo reconstruye solo a partir de ellos.</figcaption>
+          </figure>
+          <dl class="mc-facts">
+            <div><dt>Cuello</dt><dd data-mc="latent">—</dd></div>
+            <div><dt>Capas</dt><dd data-mc="layers">—</dd></div>
+            <div><dt>Parámetros</dt><dd data-mc="parameters">—</dd></div>
+            <div><dt>Entrenado con</dt><dd data-mc="training">—</dd></div>
+            <div><dt>Mejor época</dt><dd data-mc="epochs">—</dd></div>
+            <div><dt>Umbral</dt><dd data-mc="threshold">—</dd></div>
+            <div><dt>En validación</dt><dd data-mc="validation">—</dd></div>
+            <div><dt>Run</dt><dd><code data-mc="run">—</code></dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 8. Cómo funciona -->
       <section class="card about" id="about" aria-labelledby="about-title">
         <header class="card-head">
           <h2 id="about-title">Cómo funciona y qué tener en cuenta</h2>

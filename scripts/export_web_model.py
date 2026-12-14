@@ -152,6 +152,16 @@ def model_card(
             "percentile": float(threshold["percentile"]),
             "fitted_on": "val",
         },
+        # Para la ficha del modelo en la herramienta (D-022, D-024)
+        "architecture": {
+            "channels": list(run_config["model"]["channels"]),
+            "kernel_size": run_config["model"]["kernel_size"],
+            "latent_dim": run_config["model"]["latent_dim"],
+            "parameters": meta.get("parameters"),
+        },
+        "training": {
+            key: meta.get(key) for key in ("n_train", "epochs_run", "best_epoch", "device")
+        },
         "validation": {
             "n": results["n"],
             "global": results["global"],
