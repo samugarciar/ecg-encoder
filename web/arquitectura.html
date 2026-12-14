@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Las arquitecturas · Latidos atípicos en ECG</title>
+  <meta name="description" content="El autoencoder convolucional capa por capa, qué parte del latido ve cada nivel y qué cambia al usar un cuello de botella de 32, 16, 8 o 4 números.">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316213A'/%3E%3Cpath d='M3 18h7l2.5-7 4 13 3-9h9.5' fill='none' stroke='%2322D3EE' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/arquitectura.css">
+  <script type="module" src="js/site/arquitectura.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Latidos atípicos en ECG, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M3 18h7l2.5-7 4 13 3-9h9.5"/></svg>
+      <span>Latidos atípicos en ECG</span>
+    </a>
+    <nav class="journey" aria-label="Recorrido del proyecto">
+      <ol>
+        <li><a href="datos.html"><span class="journey-n">1</span><span class="journey-label">Datos</span></a></li>
+        <li><a href="autoencoder.html"><span class="journey-n">2</span><span class="journey-label">Autoencoder</span></a></li>
+        <li><a href="arquitectura.html" aria-current="page"><span class="journey-n">3</span><span class="journey-label">Arquitecturas</span></a></li>
+        <li><a href="evaluacion.html"><span class="journey-n">4</span><span class="journey-label">Evaluación</span></a></li>
+        <li><a href="herramienta.html"><span class="journey-n">5</span><span class="journey-label">Herramienta</span></a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <main class="page" id="contenido">
+    <section class="page-head paper">
+      <div class="page-head-inner">
+        <p class="eyebrow">Paso 3 · Las arquitecturas</p>
+        <h1>Las arquitecturas que probamos</h1>
+        <p class="lede">Un autoencoder convolucional con forma de reloj de arena: aprieta cada latido hasta dejarlo en
+        unos pocos números y lo vuelve a dibujar a partir de ellos. Aquí está capa por capa, qué parte del latido ve cada
+        nivel y qué pasó al probar cuellos de 32, 16, 8 y 4 números.</p>
+      </div>
+    </section>
+
+    <div class="page-body">
+      <!-- 1 -->
+      <section class="section" aria-labelledby="s1">
+        <div class="section-head">
+          <span class="section-num">1 · La red</span>
+          <h2 id="s1">El reloj de arena, capa por capa</h2>
+          <p class="hint">Un pulso recorre la red de la entrada a la salida. Pasa el cursor o toca una capa para ver qué
+          hace; cambia el tamaño del cuello para ver qué se modifica.</p>
+        </div>
+        <div class="hg-controls">
+          <div class="hg-control">
+            <span class="hg-control-label" id="hg-latent-label">Cuello</span>
+            <div class="segmented" role="group" aria-labelledby="hg-latent-label" id="hg-latent"></div>
+          </div>
+          <button type="button" class="btn btn-secondary hg-play" id="hg-play" aria-pressed="false">Pausar</button>
+          <p class="hg-total" id="hg-total"></p>
+        </div>
+        <div class="hg-layout">
+          <figure class="figure">
+            <div class="figure-frame hg-frame" id="fig-hourglass"></div>
+            <figcaption id="cap-hourglass">Los bloques de convolución están a escala: el ancho es el número de posiciones en
+            el tiempo y el alto, el número de canales.</figcaption>
+          </figure>
+          <aside class="hg-panel" id="hg-panel" aria-live="polite"></aside>
+        </div>
+      </section>
+
+      <!-- 2 -->
+      <section class="section" aria-labelledby="s2">
+        <div class="section-head">
+          <span class="section-num">2 · El alcance</span>
+          <h2 id="s2">Qué ve cada nivel</h2>
+        </div>
+        <div class="prose">
+          <p>Un filtro de convolución mira solo un trozo: 7 muestras seguidas. Pero cada nivel trabaja sobre la salida
+          del anterior, que ya tiene la mitad de posiciones, así que una posición del nivel siguiente resume un tramo
+          más largo del latido. Ese tramo es su <strong>campo receptivo</strong>: con filtros de 7 y paso 2 crece de
+          7 a 19, 43 y 91 muestras (cada nivel suma 6 veces el salto del anterior, y el salto se duplica).</p>
+        </div>
+        <div class="rf-layout">
+          <div class="rf-main">
+            <figure class="figure">
+              <div class="figure-frame" id="fig-rf"></div>
+              <figcaption id="cap-rf"></figcaption>
+            </figure>
+            <div class="note" id="rf-note"></div>
+          </div>
+          <ul class="wave-list rf-list" id="rf-list"></ul>
+        </div>
+      </section>
+
+      <!-- 3 -->
+      <section class="section" aria-labelledby="s3">
+        <div class="section-head">
+          <span class="section-num">3 · Las razones</span>
+          <h2 id="s3">Por qué esta arquitectura</h2>
+        </div>
+        <div class="two-col kernel-row">
+          <div class="prose">
+            <p>Una convolución es un filtro pequeño que se desliza por la señal. En cada lugar multiplica sus pesos por
+            las muestras que tiene debajo y los suma: si la forma de la señal se parece al filtro, el resultado es alto.</p>
+            <p>El filtro de la figura es uno de los <span id="kernel-n">16</span> del primer nivel del modelo entrenado, tal
+            cual. Sus 7 pesos los aprendió solo, viendo latidos normales, y son los mismos en todo el recorrido: por eso
+            reconoce su patrón esté donde esté.</p>
+          </div>
+          <figure class="figure">
+            <div class="figure-frame" id="fig-kernel"></div>
+            <figcaption id="cap-kernel"></figcaption>
+          </figure>
+        </div>
+        <ul class="reasons" id="reasons"></ul>
+        <div class="note">
+          <strong>¿Y una red recurrente?</strong>
+          <span>Se descartó un autoencoder LSTM: entrena mucho más lento, converge con más variación y, para latidos cortos
+          y de largo fijo, no hace falta su memoria de largo alcance (D‑009).</span>
+        </div>
+      </section>
+
+      <!-- 4 -->
+      <section class="section" aria-labelledby="s4">
+        <div class="section-head">
+          <span class="section-num">4 · La comparación</span>
+          <h2 id="s4">Cuello de 32, 16, 8 o 4 números</h2>
+        </div>
+        <div class="two-col">
+          <div class="prose" id="cmp-intro"></div>
+          <div class="cmp-side">
+            <div class="cfg-diff" id="cfg-diff"></div>
+            <div class="decision" id="decision"></div>
+          </div>
+        </div>
+        <div class="run-cards" id="run-cards"></div>
+
+        <figure class="figure">
+          <div class="figure-frame pair" id="fig-curves"></div>
+          <figcaption id="cap-curves"></figcaption>
+        </figure>
+
+        <div class="section-sub">
+          <h3>Qué tan bien detecta cada uno en validación</h3>
+          <p class="hint" id="metrics-hint"></p>
+        </div>
+        <div class="cmp-metrics" id="metrics"></div>
+
+        <div class="section-sub">
+          <h3>Lo que cuenta la comparación</h3>
+        </div>
+        <ol class="story">
+          <li class="story-step">
+            <h4><span class="story-n">1</span>Achicar el cuello ayuda</h4>
+            <div class="prose" id="story-shrink"></div>
+            <div class="chips" id="ex-chips" role="group" aria-label="Elegir el latido de ejemplo"></div>
+            <figure class="figure">
+              <div class="figure-frame ex-grid" id="fig-examples"></div>
+              <figcaption id="cap-examples"></figcaption>
+            </figure>
+          </li>
+          <li class="story-step">
+            <h4><span class="story-n">2</span>Con un cuello grande, entrenar más empeora la detección</h4>
+            <div class="prose" id="story-epochs"></div>
+            <figure class="figure">
+              <div class="figure-frame" id="fig-ckpt"></div>
+              <figcaption id="cap-ckpt"></figcaption>
+            </figure>
+          </li>
+          <li class="story-step" id="story-limit-wrap">
+            <h4><span class="story-n">3</span>Pero un cuello demasiado chico ya empeora</h4>
+            <div class="prose" id="story-limit"></div>
+            <div class="by-record" id="by-record"></div>
+          </li>
+        </ol>
+        <div class="prose story-end" id="story-end"></div>
+
+        <div class="note note-warning" id="cmp-caveat"></div>
+      </section>
+
+      <!-- 5 -->
+      <section class="section" aria-labelledby="s5">
+        <div class="section-head">
+          <span class="section-num">5 · El entrenamiento</span>
+          <h2 id="s5">Cómo se entrenó</h2>
+          <p class="hint">El mismo protocolo para todos los cuellos.</p>
+        </div>
+        <ol class="train-flow" id="train-flow"></ol>
+        <p class="train-seed" id="train-seed"></p>
+      </section>
+
+      <nav class="pager" aria-label="Pasos anterior y siguiente">
+        <a class="prev" href="autoencoder.html"><span class="pager-dir">← Paso 2</span><span class="pager-title">Qué es un autoencoder</span></a>
+        <a class="next" href="evaluacion.html"><span class="pager-dir">Paso 4 →</span><span class="pager-title">Evaluación</span></a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p><strong>Herramienta académica, no es un dispositivo médico.</strong> Las figuras y métricas usan solo registros de
+      entrenamiento y validación; los de prueba no se muestran.</p>
+      <p>Datos: MIT-BIH Arrhythmia Database (Moody y Mark, 2001), publicada en PhysioNet bajo licencia ODC-By.</p>
+    </div>
+  </footer>
+</body>
+</html>
